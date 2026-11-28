@@ -22,7 +22,7 @@ Full plan: docs/PLAN.md. Work on one phase at a time.
 ## Commands
 - Tests: python -m pytest
 - Verify on a service clone:
-  python -m autofix.cli.verify --repo ../policy-service --base <sha> \
+  python -m autofix.cli.verify --repo ../communication-service --base <sha> \
     --scan-dir ./scan --finding <id> --out ./verify
 
 ## Never

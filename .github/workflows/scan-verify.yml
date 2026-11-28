@@ -1,0 +1,160 @@
+# Smoke test for scan.py -> verify.py on the mock services, without the agent.
+# run-scan builds the untouched service and scans it; verify checks the same
+# commit with verify.py --all, using run-scan's files and Trivy DB. On an
+# untouched service verify passes and lists every finding as still-vulnerable.
+# The full four-job pipeline (with fix and open-pr) is phase 5.
+name: scan-verify
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or commit of the services to scan
+        default: main
+  pull_request:
+    paths:
+      - "autofix/**"
+      - "tests/**"
+      - ".github/workflows/scan-verify.yml"
+
+permissions:
+  contents: read
+
+env:
+  TRIVY_VERSION: "0.76.2"
+  TRIVY_SHA256: "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf"  # trivy_0.76.2_Linux-64bit.tar.gz
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install pytest==9.1.1
+      - run: python -m pytest -q
+
+  run-scan:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [communication-service, payment-service, customer-service]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: cve-autofix
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: agentic-computer-science/${{ matrix.service }}
+          ref: ${{ inputs.ref || 'main' }}
+          path: service
+          persist-credentials: false
+      - &setup-java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - &setup-gradle
+        uses: gradle/actions/setup-gradle@7296c772c13d12d9871528814b51fb2143c138ef # v6.4.1
+      - &setup-python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - &install-trivy
+        name: Install Trivy (pinned, checksum-verified)
+        run: |
+          archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${archive}"
+          echo "${TRIVY_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/bin" trivy
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: scan.py
+        id: scan
+        working-directory: cve-autofix
+        run: >
+          python -m autofix.cli.scan --repo ../service --service "${{ matrix.service }}"
+          --out ../scan --trivy-cache-dir "$RUNNER_TEMP/trivy-cache"
+          --github-output "$GITHUB_OUTPUT"
+      - name: Save the Trivy DB for the verify job
+        if: always() && steps.scan.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/trivy-cache
+          key: trivy-db-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.service }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: scan-${{ matrix.service }}
+          path: scan/
+          if-no-files-found: ignore
+
+  verify:
+    needs: run-scan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [communication-service, payment-service, customer-service]
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: scan-${{ matrix.service }}
+          path: scan
+      - name: Read the base commit
+        id: base
+        run: echo "sha=$(python3 -c 'import json; print(json.load(open("scan/baseline.json"))["base_commit"])')" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: cve-autofix
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: agentic-computer-science/${{ matrix.service }}
+          ref: ${{ steps.base.outputs.sha }}
+          path: service
+          persist-credentials: false
+      - *setup-java
+      - *setup-gradle
+      - *setup-python
+      - *install-trivy
+      - name: Restore run-scan's Trivy DB
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/trivy-cache
+          key: trivy-db-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.service }}
+          fail-on-cache-miss: true
+      - name: verify.py --all
+        working-directory: cve-autofix
+        run: >
+          python -m autofix.cli.verify --repo ../service --base "${{ steps.base.outputs.sha }}"
+          --scan-dir ../scan --all --out ../verify --trivy-cache-dir "$RUNNER_TEMP/trivy-cache"
+      - name: Summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, pathlib
+          p = pathlib.Path("verify/verify.json")
+          if not p.exists():
+              print("verify.json was not written (tool error); see the log."); raise SystemExit
+          v = json.loads(p.read_text())
+          print(f"### ${{ matrix.service }}: {'passed' if v['passed'] else 'failed'}\n")
+          print("| Check | Result |\n| --- | --- |")
+          for c in v["checks"]:
+              print(f"| {c['name']} | {c['passed']} {c.get('reason') or ''} |")
+          print("\n| Finding | Status |\n| --- | --- |")
+          for f in v["findings"]:
+              print(f"| {f['id']} | {f['status']} |")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: verify-${{ matrix.service }}
+          path: verify/
+          if-no-files-found: ignore

@@ -1,0 +1,14 @@
+[project]
+name = "cve-autofix"
+version = "0.1.0"
+description = "Turns Trivy findings in Gradle / Spring Boot services into verified pull requests."
+requires-python = ">=3.12"
+dependencies = []  # standard library only
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"

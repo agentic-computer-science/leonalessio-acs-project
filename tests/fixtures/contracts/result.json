@@ -1,0 +1,26 @@
+{
+  "model": "claude-opus-5-5",
+  "findings": [
+    {
+      "id": "gradle:org.apache.commons:commons-text",
+      "status": "fixed",
+      "attempts": 1,
+      "sessions": [{"session_id": "<session id>", "turns": 12, "cost_usd": 0.84, "seconds": 143.2}],
+      "last_failed_check": null
+    },
+    {
+      "id": "gradle:org.yaml:snakeyaml",
+      "status": "reverted",
+      "attempts": 3,
+      "sessions": [{"session_id": "<session id>", "turns": 40, "cost_usd": 2.1, "seconds": 600.0}],
+      "last_failed_check": "build_and_tests"
+    },
+    {
+      "id": "gradle:log4j:log4j",
+      "status": "no-fix",
+      "attempts": 0,
+      "sessions": [],
+      "last_failed_check": null
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "mode": "finding",
+  "finding_id": "gradle:org.apache.commons:commons-text",
+  "passed": false,
+  "failed_check": "build_and_tests",
+  "checks": [
+    {"name": "diff_scope", "passed": true, "flags": ["build-script-changed"]},
+    {"name": "build_and_tests", "passed": false,
+     "tests": {"total": 41, "failed": 2, "skipped": 0},
+     "failing_tests": ["TemplateHelperTest.rendersPolicyText"],
+     "log_tail": "<last 150 lines>"},
+    {"name": "rescan", "passed": null}
+  ],
+  "findings": [{"id": "gradle:org.apache.commons:commons-text", "status": "still-vulnerable", "remaining_cves": ["CVE-2022-42889"]}],
+  "new_vulnerabilities": []
+}

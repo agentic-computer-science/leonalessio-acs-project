@@ -1,0 +1,9 @@
+{
+  "image_digest": "sha256:<digest>",
+  "base_image": "eclipse-temurin:21-jre@sha256:<digest>",
+  "os_findings": [
+    {"cve": "CVE-2024-6119", "package": "openssl", "installed_version": "3.0.13-0ubuntu3.1", "fixed_version": "3.0.13-0ubuntu3.4", "severity": "HIGH"}
+  ],
+  "library_findings": [],
+  "mismatches": []
+}

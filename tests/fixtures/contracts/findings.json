@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "repo": "policy-service",
+  "base_commit": "<sha>",
+  "trivy_version": "<pinned version>",
+  "findings": [
+    {
+      "id": "gradle:org.apache.commons:commons-text",
+      "ecosystem": "gradle",
+      "package": "org.apache.commons:commons-text",
+      "installed_version": "1.9",
+      "fixed_versions": ["1.10.0"],
+      "cves": [{"id": "CVE-2022-42889", "severity": "CRITICAL"}],
+      "max_severity": "CRITICAL",
+      "source_file": "gradle.lockfile",
+      "status": "fixable"
+    }
+  ]
+}

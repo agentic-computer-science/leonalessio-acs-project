@@ -115,7 +115,9 @@ class Check:
 
     name: CheckName
     passed: bool | None
+    reason: str | None = _omit_if_none()  # one line on why the check failed
     flags: list[str] | None = _omit_if_none()  # diff_scope
+    files: list[str] | None = _omit_if_none()  # diff_scope: paths outside the allowed set
     tests: TestCounts | None = _omit_if_none()  # build_and_tests
     failing_tests: list[str] | None = _omit_if_none()  # build_and_tests
     log_tail: str | None = _omit_if_none()  # build_and_tests

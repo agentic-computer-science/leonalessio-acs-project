@@ -73,6 +73,7 @@ cve-autofix/                         scripts, setup action, reusable workflow
     gradle.py                        build, test results, lockfile
     npm.py                           npm equivalents (stretch, phase 7)
     gitops.py                        diff, commit, revert, format-patch
+    proc.py                          runs tools: argument lists, timeout, captured output
     agent.py                         runs claude -p, collects usage
     contracts.py                     dataclasses for every JSON file
     prompts/fix.md                   first attempt
@@ -136,7 +137,7 @@ Jobs talk to each other only through these files, passed as artifacts. Define th
 - `fixed_versions`: every fixed version Trivy lists for the package's CVEs, as Trivy writes them. The agent chooses the version; the scan doesn't.
 - `status`: `fixable`, or `no-fix` when Trivy lists no fixed version for at least one of its CVEs; `no-fix` goes straight to needs human review.
 
-`verify.json` records each check; checks that didn't run stay `null`:
+`verify.json` records each check; checks that didn't run stay `null`. A failed check also carries a one-line `reason`, and a failed diff scope lists its `files`:
 
 ```json
 {
@@ -179,20 +180,23 @@ Five entry points, all in `autofix/cli/`. `verify.py` is the one the others depe
 
 ### verify.py (fix loop and verify job)
 
-`python -m autofix.cli.verify --repo . --base <sha> --scan-dir scan/ (--finding <id> | --all) --out verify/`
+`python -m autofix.cli.verify --repo . --base <sha> --scan-dir scan/ (--finding <id> | --all) --out verify/ [--trivy <path>] [--trivy-cache-dir <dir>]`
+
+`--trivy-cache-dir` points at run-scan's Trivy DB. Besides `verify.json`, it writes the re-scan to `verify/trivy-after.json`.
 
 Checks run in this order. With `--finding` it stops at the first failure.
 
-1. **Diff scope** (instant), from `git diff --name-only <base>`:
+1. **Diff scope** (instant), from `git diff --name-only <base>` plus untracked files:
    - allowed: `gradle/libs.versions.toml`, `gradle.lockfile`, `build.gradle.kts`, `src/main/**`
    - forbidden: `src/test/**`, `gradle/wrapper/**`, `gradlew*`, `settings.gradle.kts`, `.github/**`, `Dockerfile`
+   - any other path fails too; the check lists the offending paths under `files`
    - a changed `build.gradle.kts` passes but adds the flag `build-script-changed` for the report
-2. **Build and tests**: `./gradlew build --no-daemon` with a 20-minute timeout. Read `build/test-results/test/*.xml`. Fail if any test failed or the total is below the baseline. Keep the failing test names and the last 150 lines of output. This also catches tests skipped through the build script: a disabled test task or a test filter lowers the count, and `ignoreFailures` still leaves the failures in the XML.
+2. **Build and tests**: `./gradlew build --no-daemon` with a 20-minute timeout. Delete old results first, then read `build/test-results/test/*.xml`. Fail if any test failed or the total is below the baseline. Keep the failing test names and the last 150 lines of output. This also catches tests skipped through the build script: a disabled test task or a test filter lowers the count, and `ignoreFailures` still leaves the failures in the XML.
 3. **Re-scan**: `trivy fs --skip-db-update --skip-java-db-update` with the DB from run-scan. In both modes, fail on any HIGH or CRITICAL CVE that wasn't in `trivy-before.json`, and list it under `new_vulnerabilities`. With `--finding`, that finding's CVEs must also be gone, which catches an edit in the wrong place. With `--all`, record a status for every original finding.
 
 Checking for new vulnerabilities after every attempt means a bump that brings in a new CVE fails that finding only: the agent sees it in its next attempt, or the finding is reverted. Otherwise it would surface only in the verify job and cost the whole service its PR.
 
-With `--all`, a failed diff scope, build or test check fails the job. Otherwise it reports every finding's status and doesn't stop early.
+With `--all`, every check runs. A failed diff scope, build or test check fails the job, and so does a new HIGH or CRITICAL vulnerability. Findings that are still vulnerable don't: they are reported with their status.
 
 ### orchestrator.py (fix job)
 

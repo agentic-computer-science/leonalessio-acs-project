@@ -1,0 +1,1888 @@
+{
+  "SchemaVersion": 2,
+  "Trivy": {
+    "Version": "0.76.2"
+  },
+  "ReportID": "01a22392-e4c8-7d39-bf52-ad8bd08ba660",
+  "CreatedAt": "2026-11-28T19:12:39.112869527Z",
+  "ArtifactID": "sha256:b73e50fb9667c8378b7093deefb6be0905a90d3412c4edb9a61c64b5f7248622",
+  "ArtifactName": ".",
+  "ArtifactType": "repository",
+  "Metadata": {
+    "RepoURL": "https://github.com/agentic-computer-science/customer-service",
+    "Branch": "main",
+    "Commit": "614f7ad0ab316f70755a59efbdcbd508749517b2",
+    "CommitMsg": "Initial commit",
+    "Author": "leonalessio \u003c66739416+leonalessio@users.noreply.github.com\u003e",
+    "Committer": "GitHub \u003cnoreply@github.com\u003e"
+  },
+  "Results": [
+    {
+      "Target": "gradle.lockfile",
+      "Class": "lang-pkgs",
+      "Type": "gradle",
+      "Packages": [
+        {
+          "ID": "biz.aQute.bnd:biz.aQute.bnd.annotation:7.1.0",
+          "Name": "biz.aQute.bnd:biz.aQute.bnd.annotation",
+          "Identifier": {
+            "PURL": "pkg:maven/biz.aQute.bnd/biz.aQute.bnd.annotation@7.1.0",
+            "UID": "8ca1621081c6946d"
+          },
+          "Version": "7.1.0",
+          "Licenses": [
+            "(Apache-2.0 OR EPL-2.0)"
+          ],
+          "DependsOn": [
+            "org.osgi:org.osgi.resource:1.0.0",
+            "org.osgi:org.osgi.service.serviceloader:1.0.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 5,
+              "EndLine": 5
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "ch.qos.logback:logback-classic:1.6.6",
+          "Name": "ch.qos.logback:logback-classic",
+          "Identifier": {
+            "PURL": "pkg:maven/ch.qos.logback/logback-classic@1.6.6",
+            "UID": "ee7081afa57bc97"
+          },
+          "Version": "1.6.6",
+          "Locations": [
+            {
+              "StartLine": 6,
+              "EndLine": 6
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "ch.qos.logback:logback-core:1.6.6",
+          "Name": "ch.qos.logback:logback-core",
+          "Identifier": {
+            "PURL": "pkg:maven/ch.qos.logback/logback-core@1.6.6",
+            "UID": "9a488b48f3c50f3f"
+          },
+          "Version": "1.6.6",
+          "Locations": [
+            {
+              "StartLine": 7,
+              "EndLine": 7
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "com.fasterxml.jackson.core:jackson-annotations:2.21",
+          "Name": "com.fasterxml.jackson.core:jackson-annotations",
+          "Identifier": {
+            "PURL": "pkg:maven/com.fasterxml.jackson.core/jackson-annotations@2.21",
+            "UID": "691614a368020a88"
+          },
+          "Version": "2.21",
+          "Locations": [
+            {
+              "StartLine": 8,
+              "EndLine": 8
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "com.google.errorprone:error_prone_annotations:2.38.0",
+          "Name": "com.google.errorprone:error_prone_annotations",
+          "Identifier": {
+            "PURL": "pkg:maven/com.google.errorprone/error_prone_annotations@2.38.0",
+            "UID": "773643922bcc84b2"
+          },
+          "Version": "2.38.0",
+          "Locations": [
+            {
+              "StartLine": 9,
+              "EndLine": 9
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "com.h2database:h2:1.4.200",
+          "Name": "com.h2database:h2",
+          "Identifier": {
+            "PURL": "pkg:maven/com.h2database/h2@1.4.200",
+            "UID": "a753368301f26cd9"
+          },
+          "Version": "1.4.200",
+          "Licenses": [
+            "MPL 2.0 or EPL 1.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 10,
+              "EndLine": 10
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "commons-logging:commons-logging:1.4.0",
+          "Name": "commons-logging:commons-logging",
+          "Identifier": {
+            "PURL": "pkg:maven/commons-logging/commons-logging@1.4.0",
+            "UID": "37e2392fceb570dd"
+          },
+          "Version": "1.4.0",
+          "Locations": [
+            {
+              "StartLine": 13,
+              "EndLine": 13
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "io.micrometer:micrometer-commons:1.18.0",
+          "Name": "io.micrometer:micrometer-commons",
+          "Identifier": {
+            "PURL": "pkg:maven/io.micrometer/micrometer-commons@1.18.0",
+            "UID": "36c7b35b12c5184a"
+          },
+          "Version": "1.18.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "org.jspecify:jspecify:1.0.1"
+          ],
+          "Locations": [
+            {
+              "StartLine": 14,
+              "EndLine": 14
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "io.micrometer:micrometer-observation:1.18.0",
+          "Name": "io.micrometer:micrometer-observation",
+          "Identifier": {
+            "PURL": "pkg:maven/io.micrometer/micrometer-observation@1.18.0",
+            "UID": "d6677807b6a5e319"
+          },
+          "Version": "1.18.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "io.micrometer:micrometer-commons:1.18.0",
+            "org.jspecify:jspecify:1.0.1"
+          ],
+          "Locations": [
+            {
+              "StartLine": 15,
+              "EndLine": 15
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "jakarta.annotation:jakarta.annotation-api:3.0.0",
+          "Name": "jakarta.annotation:jakarta.annotation-api",
+          "Identifier": {
+            "PURL": "pkg:maven/jakarta.annotation/jakarta.annotation-api@3.0.0",
+            "UID": "d0c6fa864c56cfd5"
+          },
+          "Version": "3.0.0",
+          "Licenses": [
+            "EPL-2.0",
+            "GPL-2.0-with-classpath-exception"
+          ],
+          "Locations": [
+            {
+              "StartLine": 17,
+              "EndLine": 17
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "log4j:log4j:1.2.17",
+          "Name": "log4j:log4j",
+          "Identifier": {
+            "PURL": "pkg:maven/log4j/log4j@1.2.17",
+            "UID": "bfe7e97a996f0000"
+          },
+          "Version": "1.2.17",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 19,
+              "EndLine": 19
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.apache.logging.log4j:log4j-api:2.26.1",
+          "Name": "org.apache.logging.log4j:log4j-api",
+          "Identifier": {
+            "PURL": "pkg:maven/org.apache.logging.log4j/log4j-api@2.26.1",
+            "UID": "a1422410a935d2b6"
+          },
+          "Version": "2.26.1",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 24,
+              "EndLine": 24
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.apache.logging.log4j:log4j-to-slf4j:2.26.1",
+          "Name": "org.apache.logging.log4j:log4j-to-slf4j",
+          "Identifier": {
+            "PURL": "pkg:maven/org.apache.logging.log4j/log4j-to-slf4j@2.26.1",
+            "UID": "d4af3997ff5b66e4"
+          },
+          "Version": "2.26.1",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 25,
+              "EndLine": 25
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.apache.tomcat.embed:tomcat-embed-core:11.0.27",
+          "Name": "org.apache.tomcat.embed:tomcat-embed-core",
+          "Identifier": {
+            "PURL": "pkg:maven/org.apache.tomcat.embed/tomcat-embed-core@11.0.27",
+            "UID": "f1e447c50563e1a7"
+          },
+          "Version": "11.0.27",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 26,
+              "EndLine": 26
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.apache.tomcat.embed:tomcat-embed-el:11.0.27",
+          "Name": "org.apache.tomcat.embed:tomcat-embed-el",
+          "Identifier": {
+            "PURL": "pkg:maven/org.apache.tomcat.embed/tomcat-embed-el@11.0.27",
+            "UID": "3cc3c6e9cf77feee"
+          },
+          "Version": "11.0.27",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 27,
+              "EndLine": 27
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.apache.tomcat.embed:tomcat-embed-websocket:11.0.27",
+          "Name": "org.apache.tomcat.embed:tomcat-embed-websocket",
+          "Identifier": {
+            "PURL": "pkg:maven/org.apache.tomcat.embed/tomcat-embed-websocket@11.0.27",
+            "UID": "ffbbeb9474c6cf3f"
+          },
+          "Version": "11.0.27",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "org.apache.tomcat.embed:tomcat-embed-core:11.0.27"
+          ],
+          "Locations": [
+            {
+              "StartLine": 28,
+              "EndLine": 28
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.jspecify:jspecify:1.0.1",
+          "Name": "org.jspecify:jspecify",
+          "Identifier": {
+            "PURL": "pkg:maven/org.jspecify/jspecify@1.0.1",
+            "UID": "40361786aa81e623"
+          },
+          "Version": "1.0.1",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 33,
+              "EndLine": 33
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.osgi:org.osgi.annotation.bundle:2.0.0",
+          "Name": "org.osgi:org.osgi.annotation.bundle",
+          "Identifier": {
+            "PURL": "pkg:maven/org.osgi/org.osgi.annotation.bundle@2.0.0",
+            "UID": "b5fef36d40678d98"
+          },
+          "Version": "2.0.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "org.osgi:org.osgi.annotation.versioning:1.1.2"
+          ],
+          "Locations": [
+            {
+              "StartLine": 46,
+              "EndLine": 46
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.osgi:org.osgi.annotation.versioning:1.1.2",
+          "Name": "org.osgi:org.osgi.annotation.versioning",
+          "Identifier": {
+            "PURL": "pkg:maven/org.osgi/org.osgi.annotation.versioning@1.1.2",
+            "UID": "3088670508db209"
+          },
+          "Version": "1.1.2",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 47,
+              "EndLine": 47
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.osgi:org.osgi.resource:1.0.0",
+          "Name": "org.osgi:org.osgi.resource",
+          "Identifier": {
+            "PURL": "pkg:maven/org.osgi/org.osgi.resource@1.0.0",
+            "UID": "1c1b56d8b9826020"
+          },
+          "Version": "1.0.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 48,
+              "EndLine": 48
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.osgi:org.osgi.service.serviceloader:1.0.0",
+          "Name": "org.osgi:org.osgi.service.serviceloader",
+          "Identifier": {
+            "PURL": "pkg:maven/org.osgi/org.osgi.service.serviceloader@1.0.0",
+            "UID": "cc40f66c9476f541"
+          },
+          "Version": "1.0.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 49,
+              "EndLine": 49
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.slf4j:jul-to-slf4j:2.0.20",
+          "Name": "org.slf4j:jul-to-slf4j",
+          "Identifier": {
+            "PURL": "pkg:maven/org.slf4j/jul-to-slf4j@2.0.20",
+            "UID": "82304335cfd622cc"
+          },
+          "Version": "2.0.20",
+          "Locations": [
+            {
+              "StartLine": 52,
+              "EndLine": 52
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.slf4j:slf4j-api:2.0.20",
+          "Name": "org.slf4j:slf4j-api",
+          "Identifier": {
+            "PURL": "pkg:maven/org.slf4j/slf4j-api@2.0.20",
+            "UID": "c83cf1abc7e33e2a"
+          },
+          "Version": "2.0.20",
+          "Locations": [
+            {
+              "StartLine": 53,
+              "EndLine": 53
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework.boot:spring-boot:4.2.0",
+          "Name": "org.springframework.boot:spring-boot",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework.boot/spring-boot@4.2.0",
+            "UID": "dfae8619f31c893a"
+          },
+          "Version": "4.2.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "org.springframework:spring-context:7.1.0",
+            "org.springframework:spring-core:7.1.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 74,
+              "EndLine": 74
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework.boot:spring-boot-autoconfigure:4.2.0",
+          "Name": "org.springframework.boot:spring-boot-autoconfigure",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework.boot/spring-boot-autoconfigure@4.2.0",
+            "UID": "694166c735291e76"
+          },
+          "Version": "4.2.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "org.springframework.boot:spring-boot:4.2.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 54,
+              "EndLine": 54
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework.boot:spring-boot-http-converter:4.2.0",
+          "Name": "org.springframework.boot:spring-boot-http-converter",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework.boot/spring-boot-http-converter@4.2.0",
+            "UID": "edddbc4bd28cc002"
+          },
+          "Version": "4.2.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "org.springframework.boot:spring-boot:4.2.0",
+            "org.springframework:spring-web:7.1.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 55,
+              "EndLine": 55
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework.boot:spring-boot-jackson:4.2.0",
+          "Name": "org.springframework.boot:spring-boot-jackson",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework.boot/spring-boot-jackson@4.2.0",
+            "UID": "ff5e6a58043e54d1"
+          },
+          "Version": "4.2.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "org.springframework.boot:spring-boot:4.2.0",
+            "tools.jackson.core:jackson-databind:3.1.8"
+          ],
+          "Locations": [
+            {
+              "StartLine": 56,
+              "EndLine": 56
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework.boot:spring-boot-servlet:4.2.0",
+          "Name": "org.springframework.boot:spring-boot-servlet",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework.boot/spring-boot-servlet@4.2.0",
+            "UID": "4526ebd83c4f03c7"
+          },
+          "Version": "4.2.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "org.springframework.boot:spring-boot:4.2.0",
+            "org.springframework:spring-web:7.1.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 58,
+              "EndLine": 58
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework.boot:spring-boot-starter:4.2.0",
+          "Name": "org.springframework.boot:spring-boot-starter",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework.boot/spring-boot-starter@4.2.0",
+            "UID": "8748b6a1f973a7ba"
+          },
+          "Version": "4.2.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "jakarta.annotation:jakarta.annotation-api:3.0.0",
+            "org.springframework.boot:spring-boot-autoconfigure:4.2.0",
+            "org.springframework.boot:spring-boot-starter-logging:4.2.0",
+            "org.yaml:snakeyaml:2.7"
+          ],
+          "Locations": [
+            {
+              "StartLine": 67,
+              "EndLine": 67
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework.boot:spring-boot-starter-jackson:4.2.0",
+          "Name": "org.springframework.boot:spring-boot-starter-jackson",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework.boot/spring-boot-starter-jackson@4.2.0",
+            "UID": "475f0bcb2f6e9712"
+          },
+          "Version": "4.2.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "org.springframework.boot:spring-boot-jackson:4.2.0",
+            "org.springframework.boot:spring-boot-starter:4.2.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 60,
+              "EndLine": 60
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework.boot:spring-boot-starter-logging:4.2.0",
+          "Name": "org.springframework.boot:spring-boot-starter-logging",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework.boot/spring-boot-starter-logging@4.2.0",
+            "UID": "585b41d926bf6bf5"
+          },
+          "Version": "4.2.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "ch.qos.logback:logback-classic:1.6.6",
+            "org.apache.logging.log4j:log4j-to-slf4j:2.26.1",
+            "org.slf4j:jul-to-slf4j:2.0.20"
+          ],
+          "Locations": [
+            {
+              "StartLine": 61,
+              "EndLine": 61
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework.boot:spring-boot-starter-tomcat:4.2.0",
+          "Name": "org.springframework.boot:spring-boot-starter-tomcat",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework.boot/spring-boot-starter-tomcat@4.2.0",
+            "UID": "53f305f0d487bc2b"
+          },
+          "Version": "4.2.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "org.springframework.boot:spring-boot-starter-tomcat-runtime:4.2.0",
+            "org.springframework.boot:spring-boot-starter:4.2.0",
+            "org.springframework.boot:spring-boot-tomcat:4.2.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 64,
+              "EndLine": 64
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework.boot:spring-boot-starter-tomcat-runtime:4.2.0",
+          "Name": "org.springframework.boot:spring-boot-starter-tomcat-runtime",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework.boot/spring-boot-starter-tomcat-runtime@4.2.0",
+            "UID": "98d8ace899f3010d"
+          },
+          "Version": "4.2.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "jakarta.annotation:jakarta.annotation-api:3.0.0",
+            "org.apache.tomcat.embed:tomcat-embed-core:11.0.27",
+            "org.apache.tomcat.embed:tomcat-embed-el:11.0.27",
+            "org.apache.tomcat.embed:tomcat-embed-websocket:11.0.27",
+            "org.springframework.boot:spring-boot-tomcat:4.2.0",
+            "org.springframework.boot:spring-boot-web-server:4.2.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 63,
+              "EndLine": 63
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework.boot:spring-boot-starter-webmvc:4.2.0",
+          "Name": "org.springframework.boot:spring-boot-starter-webmvc",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework.boot/spring-boot-starter-webmvc@4.2.0",
+            "UID": "afac65a708746a65"
+          },
+          "Version": "4.2.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "org.springframework.boot:spring-boot-http-converter:4.2.0",
+            "org.springframework.boot:spring-boot-starter-jackson:4.2.0",
+            "org.springframework.boot:spring-boot-starter-tomcat:4.2.0",
+            "org.springframework.boot:spring-boot-starter:4.2.0",
+            "org.springframework.boot:spring-boot-webmvc:4.2.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 66,
+              "EndLine": 66
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework.boot:spring-boot-tomcat:4.2.0",
+          "Name": "org.springframework.boot:spring-boot-tomcat",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework.boot/spring-boot-tomcat@4.2.0",
+            "UID": "48c7d3ded25df49f"
+          },
+          "Version": "4.2.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "jakarta.annotation:jakarta.annotation-api:3.0.0",
+            "org.apache.tomcat.embed:tomcat-embed-core:11.0.27",
+            "org.springframework.boot:spring-boot-web-server:4.2.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 70,
+              "EndLine": 70
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework.boot:spring-boot-web-server:4.2.0",
+          "Name": "org.springframework.boot:spring-boot-web-server",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework.boot/spring-boot-web-server@4.2.0",
+            "UID": "3dbc58688c3a9043"
+          },
+          "Version": "4.2.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "org.springframework.boot:spring-boot:4.2.0",
+            "org.springframework:spring-web:7.1.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 71,
+              "EndLine": 71
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework.boot:spring-boot-webmvc:4.2.0",
+          "Name": "org.springframework.boot:spring-boot-webmvc",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework.boot/spring-boot-webmvc@4.2.0",
+            "UID": "c4683253b3de61af"
+          },
+          "Version": "4.2.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "org.springframework.boot:spring-boot-http-converter:4.2.0",
+            "org.springframework.boot:spring-boot-servlet:4.2.0",
+            "org.springframework:spring-web:7.1.0",
+            "org.springframework:spring-webmvc:7.1.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 73,
+              "EndLine": 73
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework:spring-aop:7.1.0",
+          "Name": "org.springframework:spring-aop",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework/spring-aop@7.1.0",
+            "UID": "e155428cbe570535"
+          },
+          "Version": "7.1.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "org.springframework:spring-beans:7.1.0",
+            "org.springframework:spring-core:7.1.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 75,
+              "EndLine": 75
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework:spring-beans:7.1.0",
+          "Name": "org.springframework:spring-beans",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework/spring-beans@7.1.0",
+            "UID": "de010d24fe3a3f63"
+          },
+          "Version": "7.1.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "org.springframework:spring-core:7.1.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 76,
+              "EndLine": 76
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework:spring-context:7.1.0",
+          "Name": "org.springframework:spring-context",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework/spring-context@7.1.0",
+            "UID": "500b4cc7ab32c35"
+          },
+          "Version": "7.1.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "io.micrometer:micrometer-observation:1.18.0",
+            "org.springframework:spring-aop:7.1.0",
+            "org.springframework:spring-beans:7.1.0",
+            "org.springframework:spring-core:7.1.0",
+            "org.springframework:spring-expression:7.1.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 77,
+              "EndLine": 77
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework:spring-core:7.1.0",
+          "Name": "org.springframework:spring-core",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework/spring-core@7.1.0",
+            "UID": "edd6a2ea056f43c2"
+          },
+          "Version": "7.1.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "org.jspecify:jspecify:1.0.1"
+          ],
+          "Locations": [
+            {
+              "StartLine": 78,
+              "EndLine": 78
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework:spring-expression:7.1.0",
+          "Name": "org.springframework:spring-expression",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework/spring-expression@7.1.0",
+            "UID": "424cb2ff9090b8bb"
+          },
+          "Version": "7.1.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "org.springframework:spring-core:7.1.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 79,
+              "EndLine": 79
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework:spring-web:7.1.0",
+          "Name": "org.springframework:spring-web",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework/spring-web@7.1.0",
+            "UID": "789f471a6414ba09"
+          },
+          "Version": "7.1.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "io.micrometer:micrometer-observation:1.18.0",
+            "org.springframework:spring-beans:7.1.0",
+            "org.springframework:spring-core:7.1.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 81,
+              "EndLine": 81
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.springframework:spring-webmvc:7.1.0",
+          "Name": "org.springframework:spring-webmvc",
+          "Identifier": {
+            "PURL": "pkg:maven/org.springframework/spring-webmvc@7.1.0",
+            "UID": "4022fb276c5beba"
+          },
+          "Version": "7.1.0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "DependsOn": [
+            "org.springframework:spring-aop:7.1.0",
+            "org.springframework:spring-beans:7.1.0",
+            "org.springframework:spring-context:7.1.0",
+            "org.springframework:spring-core:7.1.0",
+            "org.springframework:spring-expression:7.1.0",
+            "org.springframework:spring-web:7.1.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 82,
+              "EndLine": 82
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.yaml:snakeyaml:2.7",
+          "Name": "org.yaml:snakeyaml",
+          "Identifier": {
+            "PURL": "pkg:maven/org.yaml/snakeyaml@2.7",
+            "UID": "ced033544289c965"
+          },
+          "Version": "2.7",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 84,
+              "EndLine": 84
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "tools.jackson.core:jackson-core:3.1.8",
+          "Name": "tools.jackson.core:jackson-core",
+          "Identifier": {
+            "PURL": "pkg:maven/tools.jackson.core/jackson-core@3.1.8",
+            "UID": "4d29f915df00456b"
+          },
+          "Version": "3.1.8",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 85,
+              "EndLine": 85
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "tools.jackson.core:jackson-databind:3.1.8",
+          "Name": "tools.jackson.core:jackson-databind",
+          "Identifier": {
+            "PURL": "pkg:maven/tools.jackson.core/jackson-databind@3.1.8",
+            "UID": "bb81e6d5756cc470"
+          },
+          "Version": "3.1.8",
+          "Locations": [
+            {
+              "StartLine": 86,
+              "EndLine": 86
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "tools.jackson:jackson-bom:3.1.8",
+          "Name": "tools.jackson:jackson-bom",
+          "Identifier": {
+            "PURL": "pkg:maven/tools.jackson/jackson-bom@3.1.8",
+            "UID": "64d3b3ffaff57c65"
+          },
+          "Version": "3.1.8",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Locations": [
+            {
+              "StartLine": 87,
+              "EndLine": 87
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        }
+      ],
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2021-42392",
+          "VendorIDs": [
+            "GHSA-h376-j262-vhq6"
+          ],
+          "PkgID": "com.h2database:h2:1.4.200",
+          "PkgName": "com.h2database:h2",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/com.h2database/h2@1.4.200",
+            "UID": "a753368301f26cd9"
+          },
+          "InstalledVersion": "1.4.200",
+          "FixedVersion": "2.0.206",
+          "Status": "fixed",
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2021-42392",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory Maven",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Amaven"
+          },
+          "Fingerprint": "sha256:f4cdc842898b81b2ebbd19b0de726e6a468101547d36f04f65ce3ad8cbddd0f0",
+          "Title": "h2: Remote Code Execution in Console",
+          "Description": "The org.h2.util.JdbcUtils.getConnection method of the H2 database takes as parameters the class name of the driver and URL of the database. An attacker may pass a JNDI driver name and a URL leading to a LDAP or RMI servers, causing remote code execution. This can be exploited through various attack vectors, most notably through the H2 Console which leads to unauthenticated remote code execution.",
+          "Severity": "CRITICAL",
+          "CweIDs": [
+            "CWE-502"
+          ],
+          "VendorSeverity": {
+            "ghsa": 4,
+            "nvd": 4,
+            "redhat": 2,
+            "ubuntu": 3
+          },
+          "CVSS": {
+            "ghsa": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 9.8
+            },
+            "nvd": {
+              "V2Vector": "AV:N/AC:L/Au:N/C:C/I:C/A:C",
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "V2Score": 10,
+              "V3Score": 9.8
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 9.8
+            }
+          },
+          "References": [
+            "https://access.redhat.com/security/cve/CVE-2021-42392",
+            "https://github.com/h2database/h2database",
+            "https://github.com/h2database/h2database/releases/tag/version-2.0.206",
+            "https://github.com/h2database/h2database/security/advisories/GHSA-h376-j262-vhq6",
+            "https://jfrog.com/blog/the-jndi-strikes-back-unauthenticated-rce-in-h2-database-console",
+            "https://jfrog.com/blog/the-jndi-strikes-back-unauthenticated-rce-in-h2-database-console/",
+            "https://lists.debian.org/debian-lts-announce/2022/02/msg00017.html",
+            "https://nvd.nist.gov/vuln/detail/CVE-2021-42392",
+            "https://security.netapp.com/advisory/ntap-20220119-0001",
+            "https://security.netapp.com/advisory/ntap-20220119-0001/",
+            "https://ubuntu.com/security/notices/USN-5365-1",
+            "https://ubuntu.com/security/notices/USN-6834-1",
+            "https://www.cve.org/CVERecord?id=CVE-2021-42392",
+            "https://www.debian.org/security/2022/dsa-5076",
+            "https://www.oracle.com/security-alerts/cpuapr2022.html",
+            "https://www.secpod.com/blog/log4shell-critical-remote-code-execution-vulnerability-in-h2database-console",
+            "https://www.secpod.com/blog/log4shell-critical-remote-code-execution-vulnerability-in-h2database-console/"
+          ],
+          "PublishedDate": "2022-01-10T14:10:23.643Z",
+          "LastModifiedDate": "2026-06-17T04:09:45.39Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2022-23221",
+          "VendorIDs": [
+            "GHSA-45hx-wfhj-473x"
+          ],
+          "PkgID": "com.h2database:h2:1.4.200",
+          "PkgName": "com.h2database:h2",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/com.h2database/h2@1.4.200",
+            "UID": "a753368301f26cd9"
+          },
+          "InstalledVersion": "1.4.200",
+          "FixedVersion": "2.1.210",
+          "Status": "fixed",
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2022-23221",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory Maven",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Amaven"
+          },
+          "Fingerprint": "sha256:50f74da1369b669c4de09d6e808f5fdddb64d43dfd51fe6cbeb729e5b6aae18b",
+          "Title": "h2: Loading of custom classes from remote servers through JNDI",
+          "Description": "H2 Console before 2.1.210 allows remote attackers to execute arbitrary code via a jdbc:h2:mem JDBC URL containing the IGNORE_UNKNOWN_SETTINGS=TRUE;FORBID_CREATION=FALSE;INIT=RUNSCRIPT substring, a different vulnerability than CVE-2021-42392.",
+          "Severity": "CRITICAL",
+          "CweIDs": [
+            "CWE-88"
+          ],
+          "VendorSeverity": {
+            "ghsa": 4,
+            "nvd": 4,
+            "redhat": 3,
+            "ubuntu": 2
+          },
+          "CVSS": {
+            "ghsa": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 9.8
+            },
+            "nvd": {
+              "V2Vector": "AV:N/AC:L/Au:N/C:C/I:C/A:C",
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "V2Score": 10,
+              "V3Score": 9.8
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 9.8
+            }
+          },
+          "References": [
+            "http://packetstormsecurity.com/files/165676/H2-Database-Console-Remote-Code-Execution.html",
+            "http://seclists.org/fulldisclosure/2022/Jan/39",
+            "https://access.redhat.com/security/cve/CVE-2022-23221",
+            "https://github.com/advisories/GHSA-45hx-wfhj-473x",
+            "https://github.com/h2database/h2database",
+            "https://github.com/h2database/h2database/releases/tag/version-2.1.210",
+            "https://github.com/h2database/h2database/security/advisories",
+            "https://lists.debian.org/debian-lts-announce/2022/02/msg00017.html",
+            "https://nvd.nist.gov/vuln/detail/CVE-2022-23221",
+            "https://security.netapp.com/advisory/ntap-20230818-0011",
+            "https://security.netapp.com/advisory/ntap-20230818-0011/",
+            "https://twitter.com/d0nkey_man/status/1483824727936450564",
+            "https://ubuntu.com/security/notices/USN-5365-1",
+            "https://ubuntu.com/security/notices/USN-6834-1",
+            "https://www.cve.org/CVERecord?id=CVE-2022-23221",
+            "https://www.debian.org/security/2022/dsa-5076",
+            "https://www.oracle.com/security-alerts/cpuapr2022.html",
+            "https://www.oracle.com/security-alerts/cpujul2022.html"
+          ],
+          "PublishedDate": "2022-01-19T17:15:09Z",
+          "LastModifiedDate": "2026-06-17T04:29:41.63Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2021-23463",
+          "VendorIDs": [
+            "GHSA-7rpj-hg47-cx62"
+          ],
+          "PkgID": "com.h2database:h2:1.4.200",
+          "PkgName": "com.h2database:h2",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/com.h2database/h2@1.4.200",
+            "UID": "a753368301f26cd9"
+          },
+          "InstalledVersion": "1.4.200",
+          "FixedVersion": "2.0.202",
+          "Status": "fixed",
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2021-23463",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory Maven",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Amaven"
+          },
+          "Fingerprint": "sha256:1fda93502d6896eb377a6703fec9a6b71ab2352e788b2d6a839d14c31ec59781",
+          "Title": "h2database: XXE injection vulnerability",
+          "Description": "The package com.h2database:h2 from 1.4.198 and before 2.0.202 are vulnerable to XML External Entity (XXE) Injection via the org.h2.jdbc.JdbcSQLXML class object, when it receives parsed string data from org.h2.jdbc.JdbcResultSet.getSQLXML() method. If it executes the getSource() method when the parameter is DOMSource.class it will trigger the vulnerability.",
+          "Severity": "HIGH",
+          "CweIDs": [
+            "CWE-611"
+          ],
+          "VendorSeverity": {
+            "ghsa": 3,
+            "nvd": 4,
+            "redhat": 3
+          },
+          "CVSS": {
+            "ghsa": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:H",
+              "V3Score": 8.1
+            },
+            "nvd": {
+              "V2Vector": "AV:N/AC:L/Au:N/C:P/I:N/A:P",
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:H",
+              "V2Score": 6.4,
+              "V3Score": 9.1
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:N/A:H",
+              "V3Score": 6.8
+            }
+          },
+          "References": [
+            "https://access.redhat.com/security/cve/CVE-2021-23463",
+            "https://github.com/boris-unckel/h2database/commit/f9ad6aef2bfa59eba2b4d3e7c4c32d2cce8e8b05",
+            "https://github.com/h2database/h2database",
+            "https://github.com/h2database/h2database/commit/d83285fd2e48fb075780ee95badee6f5a15ea7f8%23diff-008c2e4462609982199cd83e7cf6f1d6b41296b516783f6752c44b9f15dc7bc3",
+            "https://github.com/h2database/h2database/issues/3195",
+            "https://github.com/h2database/h2database/pull/3199",
+            "https://github.com/h2database/h2database/pull/3199#issuecomment-1002830390",
+            "https://nvd.nist.gov/vuln/detail/CVE-2021-23463",
+            "https://security.netapp.com/advisory/ntap-20230818-0010",
+            "https://security.netapp.com/advisory/ntap-20230818-0010/",
+            "https://snyk.io/vuln/SNYK-JAVA-COMH2DATABASE-1769238",
+            "https://www.cve.org/CVERecord?id=CVE-2021-23463",
+            "https://www.oracle.com/security-alerts/cpuapr2022.html"
+          ],
+          "PublishedDate": "2021-12-10T20:15:07.917Z",
+          "LastModifiedDate": "2026-06-17T03:38:47.61Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2022-45868",
+          "VendorIDs": [
+            "GHSA-22wj-vf5f-wrvj"
+          ],
+          "PkgID": "com.h2database:h2:1.4.200",
+          "PkgName": "com.h2database:h2",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/com.h2database/h2@1.4.200",
+            "UID": "a753368301f26cd9"
+          },
+          "InstalledVersion": "1.4.200",
+          "FixedVersion": "2.2.220",
+          "Status": "fixed",
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2022-45868",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory Maven",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Amaven"
+          },
+          "Fingerprint": "sha256:5f7abb3ef212fa0f692b0629fe975d403ced29ce888dcc952c79739e2c3b41f6",
+          "Title": "The web-based admin console in H2 Database Engine before 2.2.220 can b ...",
+          "Description": "The web-based admin console in H2 Database Engine before 2.2.220 can be started via the CLI with the argument -webAdminPassword, which allows the user to specify the password in cleartext for the web admin console. Consequently, a local user (or an attacker that has obtained local access through some means) would be able to discover the password by listing processes and their arguments. NOTE: the vendor states \"This is not a vulnerability of H2 Console ... Passwords should never be passed on the command line and every qualified DBA or system administrator is expected to know that.\" Nonetheless, the issue was fixed in 2.2.220.",
+          "Severity": "HIGH",
+          "CweIDs": [
+            "CWE-312"
+          ],
+          "VendorSeverity": {
+            "ghsa": 3,
+            "nvd": 3
+          },
+          "CVSS": {
+            "ghsa": {
+              "V3Vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 7.8
+            },
+            "nvd": {
+              "V3Vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 7.8
+            }
+          },
+          "References": [
+            "https://github.com/advisories/GHSA-22wj-vf5f-wrvj",
+            "https://github.com/h2database/h2database",
+            "https://github.com/h2database/h2database/blob/96832bf5a97cdc0adc1f2066ed61c54990d66ab5/h2/src/main/org/h2/server/web/WebServer.java#L346-L347",
+            "https://github.com/h2database/h2database/commit/581ed18ff9d6b3761d851620ed88a3994a351a0d",
+            "https://github.com/h2database/h2database/issues/3686",
+            "https://github.com/h2database/h2database/pull/3833",
+            "https://github.com/h2database/h2database/releases/tag/version-2.2.220",
+            "https://nvd.nist.gov/vuln/detail/CVE-2022-45868",
+            "https://sites.google.com/sonatype.com/vulnerabilities/sonatype-2022-6243"
+          ],
+          "PublishedDate": "2022-11-23T21:15:11.36Z",
+          "LastModifiedDate": "2026-06-17T05:10:53.73Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2019-17571",
+          "VendorIDs": [
+            "GHSA-2qrg-x229-3v8q"
+          ],
+          "PkgID": "log4j:log4j:1.2.17",
+          "PkgName": "log4j:log4j",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/log4j/log4j@1.2.17",
+            "UID": "bfe7e97a996f0000"
+          },
+          "InstalledVersion": "1.2.17",
+          "Status": "affected",
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2019-17571",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory Maven",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Amaven"
+          },
+          "Fingerprint": "sha256:53d4feb13357f837b349081752bfd68effbc5f9d448e2ca277c938910b89c125",
+          "Title": "log4j: deserialization of untrusted data in SocketServer",
+          "Description": "Included in Log4j 1.2 is a SocketServer class that is vulnerable to deserialization of untrusted data which can be exploited to remotely execute arbitrary code when combined with a deserialization gadget when listening to untrusted network traffic for log data. This affects Log4j versions up to 1.2 up to 1.2.17.",
+          "Severity": "CRITICAL",
+          "CweIDs": [
+            "CWE-502"
+          ],
+          "VendorSeverity": {
+            "amazon": 3,
+            "ghsa": 4,
+            "nvd": 4,
+            "oracle-oval": 3,
+            "redhat": 3,
+            "ubuntu": 2
+          },
+          "CVSS": {
+            "ghsa": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 9.8
+            },
+            "nvd": {
+              "V2Vector": "AV:N/AC:L/Au:N/C:P/I:P/A:P",
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "V2Score": 7.5,
+              "V3Score": 9.8
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 9.8
+            }
+          },
+          "References": [
+            "http://lists.opensuse.org/opensuse-security-announce/2020-01/msg00022.html",
+            "https://access.redhat.com/security/cve/CVE-2019-17571",
+            "https://linux.oracle.com/cve/CVE-2019-17571.html",
+            "https://linux.oracle.com/errata/ELSA-2017-2423.html",
+            "https://lists.apache.org/thread.html/277b4b5c2b0e06a825ccec565fa65bd671f35a4d58e3e2ec5d0618e1@%3Cdev.tika.apache.org%3E",
+            "https://lists.apache.org/thread.html/44491fb9cc19acc901f7cff34acb7376619f15638439416e3e14761c@%3Cdev.tika.apache.org%3E",
+            "https://lists.apache.org/thread.html/479471e6debd608c837b9815b76eab24676657d4444fcfd5ef96d6e6@%3Cdev.tika.apache.org%3E",
+            "https://lists.apache.org/thread.html/564f03b4e9511fcba29c68fc0299372dadbdb002718fa8edcc4325e4@%3Cjira.kafka.apache.org%3E",
+            "https://lists.apache.org/thread.html/6114ce566200d76e3cc45c521a62c2c5a4eac15738248f58a99f622c@%3Cissues.activemq.apache.org%3E",
+            "https://lists.apache.org/thread.html/752ec92cd1e334a639e79bfbd689a4ec2c6579ec5bb41b53ffdf358d@%3Cdev.kafka.apache.org%3E",
+            "https://lists.apache.org/thread.html/8ab32b4c9f1826f20add7c40be08909de9f58a89dc1de9c09953f5ac@%3Cissues.activemq.apache.org%3E",
+            "https://lists.apache.org/thread.html/eea03d504b36e8f870e8321d908e1def1addda16adda04327fe7c125@%3Cdev.logging.apache.org%3E",
+            "https://lists.apache.org/thread.html/r05755112a8c164abc1004bb44f198b1e3d8ca3d546a8f13ebd3aa05f@%3Cissues.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/r107c8737db39ec9ec4f4e7147b249e29be79170b9ef4b80528105a2d@%3Cdev.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/r13d4b5c60ff63f3c4fab51d6ff266655be503b8a1884e2f2fab67c3a@%3Ccommon-issues.hadoop.apache.org%3E",
+            "https://lists.apache.org/thread.html/r189aaeaad897f7d6b96f7c43a8ef2dfb9f6e9f8c1cc9ad182ce9b9ae@%3Cjira.kafka.apache.org%3E",
+            "https://lists.apache.org/thread.html/r18f1c010b554a3a2d761e8ffffd8674fd4747bcbcf16c643d708318c@%3Cissues.activemq.apache.org%3E",
+            "https://lists.apache.org/thread.html/r1b103833cb5bc8466e24ff0ecc5e75b45a705334ab6a444e64e840a0@%3Cissues.bookkeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/r1b7734dfdfd938640f2f5fb6f4231a267145c71ed60cc7faa1cbac07@%3Ccommon-issues.hadoop.apache.org%3E",
+            "https://lists.apache.org/thread.html/r26244f9f7d9a8a27a092eb0b2a0ca9395e88fcde8b5edaeca7ce569c@%3Ccommon-issues.hadoop.apache.org%3E",
+            "https://lists.apache.org/thread.html/r2721aba31a8562639c4b937150897e24f78f747cdbda8641c0f659fe@%3Cusers.kafka.apache.org%3E",
+            "https://lists.apache.org/thread.html/r2756fd570b6709d55a61831ca028405bcb3e312175a60bc5d911c81f@%3Cjira.kafka.apache.org%3E",
+            "https://lists.apache.org/thread.html/r2ce8d26154bea939536e6cf27ed02d3192bf5c5d04df885a80fe89b3@%3Cissues.activemq.apache.org%3E",
+            "https://lists.apache.org/thread.html/r2ff63f210842a3c5e42f03a35d8f3a345134d073c80a04077341c211@%3Cissues.activemq.apache.org%3E",
+            "https://lists.apache.org/thread.html/r3543ead2317dcd3306f69ee37b07dd383dbba6e2f47ff11eb55879ad@%3Cusers.activemq.apache.org%3E",
+            "https://lists.apache.org/thread.html/r356d57d6225f91fdc30f8b0a2bed229d1ece55e16e552878c5fa809a@%3Cissues.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/r3784834e80df2f284577a5596340fb84346c91a2dea6a073e65e3397@%3Cissues.activemq.apache.org%3E",
+            "https://lists.apache.org/thread.html/r3a85514a518f3080ab1fc2652cfe122c2ccf67cfb32356acb1b08fe8@%3Cdev.tika.apache.org%3E",
+            "https://lists.apache.org/thread.html/r3bf7b982dfa0779f8a71f843d2aa6b4184a53e6be7f149ee079387fd@%3Cdev.kafka.apache.org%3E",
+            "https://lists.apache.org/thread.html/r3c575cabc7386e646fb12cb82b0b38ae5a6ade8a800f827107824495@%3Cjira.kafka.apache.org%3E",
+            "https://lists.apache.org/thread.html/r3cf50d05ce8cec8c09392624b7bae750e7643dae60ef2438641ee015@%3Cissues.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/r3d666e4e8905157f3c046d31398b04f2bfd4519e31f266de108c6919@%3Cissues.activemq.apache.org%3E",
+            "https://lists.apache.org/thread.html/r48d5019bd42e0770f7e5351e420a63a41ff1f16924942442c6aff6a8@%3Ccommits.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/r48efc7cb5aeb4e1f67aaa06fb4b5479a5635d12f07d0b93fc2d08809@%3Ccommits.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/r4ac89cbecd9e298ae9fafb5afda6fa77ac75c78d1ac957837e066c4e@%3Cuser.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/r4b25538be50126194cc646836c718b1a4d8f71bd9c912af5b59134ad@%3Cdev.tika.apache.org%3E",
+            "https://lists.apache.org/thread.html/r52a5129df402352adc34d052bab9234c8ef63596306506a89fdc7328@%3Cusers.activemq.apache.org%3E",
+            "https://lists.apache.org/thread.html/r594411f4bddebaf48a4c70266d0b7849e0d82bb72826f61b3a35bba7@%3Cissues.bookkeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/r5c084578b3e3b40bd903c9d9e525097421bcd88178e672f612102eb2@%3Cjira.kafka.apache.org%3E",
+            "https://lists.apache.org/thread.html/r61590890edcc64140e0c606954b29a063c3d08a2b41d447256d51a78@%3Cissues.activemq.apache.org%3E",
+            "https://lists.apache.org/thread.html/r61db8e7dcb56dc000a5387a88f7a473bacec5ee01b9ff3f55308aacc@%3Cdev.kafka.apache.org%3E",
+            "https://lists.apache.org/thread.html/r61db8e7dcb56dc000a5387a88f7a473bacec5ee01b9ff3f55308aacc@%3Cusers.kafka.apache.org%3E",
+            "https://lists.apache.org/thread.html/r6236b5f8646d48af8b66d5050f288304016840788e508c883356fe0e@%3Clog4j-user.logging.apache.org%3E",
+            "https://lists.apache.org/thread.html/r681b4432d0605f327b68b9f8a42662993e699d04614de4851c35ffd1@%3Cdev.tika.apache.org%3E",
+            "https://lists.apache.org/thread.html/r696507338dd5f44efc23d98cafe30f217cf3ba78e77ed1324c7a5179@%3Cjira.kafka.apache.org%3E",
+            "https://lists.apache.org/thread.html/r6aec6b8f70167fa325fb98b3b5c9ce0ffaed026e697b69b85ac24628@%3Cissues.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/r6b45a2fcc8e98ac93a179183dbb7f340027bdb8e3ab393418076b153@%3Ccommon-issues.hadoop.apache.org%3E",
+            "https://lists.apache.org/thread.html/r6d34da5a0ca17ab08179a30c971446c7421af0e96f6d60867eabfc52@%3Cissues.bookkeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/r71e26f9c2d5826c6f95ad60f7d052d75e1e70b0d2dd853db6fc26d5f@%3Cjira.kafka.apache.org%3E",
+            "https://lists.apache.org/thread.html/r746fbc3fc13aee292ae6851f7a5080f592fa3a67b983c6887cdb1fc5@%3Cdev.tika.apache.org%3E",
+            "https://lists.apache.org/thread.html/r7a1acc95373105169bd44df710c2f462cad31fb805364d2958a5ee03@%3Cjira.kafka.apache.org%3E",
+            "https://lists.apache.org/thread.html/r7bcdc710857725c311b856c0b82cee6207178af5dcde1bd43d289826@%3Cissues.activemq.apache.org%3E",
+            "https://lists.apache.org/thread.html/r7f462c69d5ded4c0223e014d95a3496690423c5f6f05c09e2f2a407a@%3Cjira.kafka.apache.org%3E",
+            "https://lists.apache.org/thread.html/r8244fd0831db894d5e89911ded9c72196d395a90ae655414d23ed0dd@%3Cusers.activemq.apache.org%3E",
+            "https://lists.apache.org/thread.html/r8418a0dff1729f19cf1024937e23a2db4c0f94f2794a423f5c10e8e7@%3Cissues.bookkeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/r8890b8f18f1de821595792b58b968a89692a255bc20d86d395270740@%3Ccommits.druid.apache.org%3E",
+            "https://lists.apache.org/thread.html/r8a1cfd4705258c106e488091fcec85f194c82f2bbde6bd151e201870@%3Cjira.kafka.apache.org%3E",
+            "https://lists.apache.org/thread.html/r8c392ca48bb7e50754e4bc05865e9731b23d568d18a520fe3d8c1f75@%3Ccommon-issues.hadoop.apache.org%3E",
+            "https://lists.apache.org/thread.html/r8c6300245c0bcef095e9f07b48157e2c6471df0816db3408fcf1d748@%3Ccommon-issues.hadoop.apache.org%3E",
+            "https://lists.apache.org/thread.html/r8d78a0fbb56d505461e29868d1026e98c402e6a568c13a6da67896a2@%3Cdev.jena.apache.org%3E",
+            "https://lists.apache.org/thread.html/r8e3f7da12bf5750b0a02e69a78a61073a2ac950eed7451ce70a65177@%3Ccommits.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/r909b8e3a36913944d3b7bafe9635d4ca84f8f0e2cd146a1784f667c2@%3Cissues.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/r90c23eb8c82835fa82df85ae5e88c81fd9241e20a22971b0fb8f2c34@%3Cissues.bookkeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/r944183c871594fe9a555b8519a7c945bbcf6714d72461aa6c929028f@%3Cissues.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/r9a9e3b42cd5d1c4536a14ef04f75048dec8e2740ac6a138ea912177f@%3Cpluto-dev.portals.apache.org%3E",
+            "https://lists.apache.org/thread.html/r9d0d03f2e7d9e13c68b530f81d02b0fec33133edcf27330d8089fcfb@%3Cissues.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/r9d2e28e71f91ba0b6f4114c8ecd96e2b1f7e0d06bdf8eb768c183aa9@%3Ccommon-issues.hadoop.apache.org%3E",
+            "https://lists.apache.org/thread.html/r9dc2505651788ac668299774d9e7af4dc616be2f56fdc684d1170882@%3Cusers.activemq.apache.org%3E",
+            "https://lists.apache.org/thread.html/r9fb3238cfc3222f2392ca6517353aadae18f76866157318ac562e706@%3Ccommon-issues.hadoop.apache.org%3E",
+            "https://lists.apache.org/thread.html/ra18a903f785aed9403aea38bc6f36844a056283c00dcfc6936b6318c@%3Cissues.bookkeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/ra38785cfc0e7f17f8e24bebf775dd032c033fadcaea29e5bc9fffc60@%3Cdev.tika.apache.org%3E",
+            "https://lists.apache.org/thread.html/ra54fa49be3e773d99ccc9c2a422311cf77e3ecd3b8594ee93043a6b1@%3Cdev.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/ra9611a8431cb62369bce8909d7645597e1dd45c24b448836b1e54940@%3Cissues.bookkeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/raedd12dc24412b3780432bf202a2618a21a727788543e5337a458ead@%3Cissues.activemq.apache.org%3E",
+            "https://lists.apache.org/thread.html/rb1b29aee737e1c37fe1d48528cb0febac4f5deed51f5412e6fdfe2bf@%3Cissues.activemq.apache.org%3E",
+            "https://lists.apache.org/thread.html/rb3c94619728c8f8c176d8e175e0a1086ca737ecdfcd5a2214bb768bc@%3Ccommits.bookkeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/rbc45eb0f53fd6242af3e666c2189464f848a851d408289840cecc6e3@%3Ccommits.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/rbd19de368abf0764e4383ec44d527bc9870176f488a494f09a40500d@%3Ccommon-dev.hadoop.apache.org%3E",
+            "https://lists.apache.org/thread.html/rbdf18e39428b5c80fc35113470198b1fe53b287a76a46b0f8780b5fd@%3Cdev.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/rbf4ce74b0d1fa9810dec50ba3ace0caeea677af7c27a97111c06ccb7@%3Cdev.kafka.apache.org%3E",
+            "https://lists.apache.org/thread.html/rbf4ce74b0d1fa9810dec50ba3ace0caeea677af7c27a97111c06ccb7@%3Cusers.kafka.apache.org%3E",
+            "https://lists.apache.org/thread.html/rc17d8491beee51607693019857e41e769795366b85be00aa2f4b3159@%3Cnotifications.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/rc1eaed7f7d774d5d02f66e49baced31e04827a1293d61a70bd003ca7@%3Cdev.tika.apache.org%3E",
+            "https://lists.apache.org/thread.html/rc628307962ae1b8cc2d21b8e4b7dd6d7755b2dd52fa56a151a27e4fd@%3Cissues.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/rca24a281000fb681d7e26e5c031a21eb4b0593a7735f781b53dae4e2@%3Cdev.tika.apache.org%3E",
+            "https://lists.apache.org/thread.html/rcd71280585425dad7e232f239c5709e425efdd0d3de4a92f808a4767@%3Cissues.bookkeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/rd0e44e8ef71eeaaa3cf3d1b8b41eb25894372e2995ec908ce7624d26@%3Ccommits.pulsar.apache.org%3E",
+            "https://lists.apache.org/thread.html/rd3a9511eebab60e23f224841390a3f8cd5358cff605c5f7042171e47@%3Cdev.tinkerpop.apache.org%3E",
+            "https://lists.apache.org/thread.html/rd5dbeee4808c0f2b9b51479b50de3cc6adb1072c332a200d9107f13e@%3Cissues.activemq.apache.org%3E",
+            "https://lists.apache.org/thread.html/rd6254837403e8cbfc7018baa9be29705f3f06bd007c83708f9a97679@%3Cissues.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/rd7805c1bf9388968508c6c8f84588773216e560055ddcc813d19f347@%3Ccommon-issues.hadoop.apache.org%3E",
+            "https://lists.apache.org/thread.html/rd882ab6b642fe59cbbe94dc02bd197342058208f482e57b537940a4b@%3Cpluto-dev.portals.apache.org%3E",
+            "https://lists.apache.org/thread.html/rda4849c6823dd3e83c7a356eb883180811d5c28359fe46865fd151c3@%3Cusers.kafka.apache.org%3E",
+            "https://lists.apache.org/thread.html/rdb7ddf28807e27c7801f6e56a0dfb31092d34c61bdd4fa2de9182119@%3Cissues.bookkeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/rdec0d8ac1f03e6905b0de2df1d5fcdb98b94556e4f6cccf7519fdb26@%3Cdev.tika.apache.org%3E",
+            "https://lists.apache.org/thread.html/rdf2a0d94c3b5b523aeff7741ae71347415276062811b687f30ea6573@%3Ccommits.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/re36da78e4f3955ba6c1c373a2ab85a4deb215ca74b85fcd66142fea1@%3Cissues.bookkeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/re8c21ed9dd218c217d242ffa90778428e446b082b5e1c29f567e8374@%3Cissues.activemq.apache.org%3E",
+            "https://lists.apache.org/thread.html/reaf6b996f74f12b4557bc221abe88f58270ac583942fa41293c61f94@%3Cpluto-scm.portals.apache.org%3E",
+            "https://lists.apache.org/thread.html/rec34b1cccf907898e7cb36051ffac3ccf1ea89d0b261a2a3b3fb267f@%3Ccommits.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/rf1b434e11834a4449cd7addb69ed0aef0923112b5938182b363a968c@%3Cnotifications.zookeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/rf2567488cfc9212b42e34c6393cfa1c14e30e4838b98dda84d71041f@%3Cdev.tika.apache.org%3E",
+            "https://lists.apache.org/thread.html/rf53eeefb7e7e524deaacb9f8671cbf01b8a253e865fb94e7656722c0@%3Cissues.bookkeeper.apache.org%3E",
+            "https://lists.apache.org/thread.html/rf77f79699c8d7e430c14cf480f12ed1297e6e8cf2ed379a425941e80@%3Cpluto-dev.portals.apache.org%3E",
+            "https://lists.apache.org/thread.html/rf9c19bcc2f7a98a880fa3e3456c003d331812b55836b34ef648063c9@%3Cjira.kafka.apache.org%3E",
+            "https://lists.apache.org/thread.html/rf9fa47ab66495c78bb4120b0754dd9531ca2ff0430f6685ac9b07772@%3Cdev.mina.apache.org%3E",
+            "https://lists.apache.org/thread.html/rfdf65fa675c64a64459817344e0e6c44d51ee264beea6e5851fb60dc@%3Cissues.bookkeeper.apache.org%3E",
+            "https://lists.debian.org/debian-lts-announce/2020/01/msg00008.html",
+            "https://nvd.nist.gov/vuln/detail/CVE-2019-17571",
+            "https://security.netapp.com/advisory/ntap-20200110-0001",
+            "https://security.netapp.com/advisory/ntap-20200110-0001/",
+            "https://ubuntu.com/security/notices/USN-4495-1",
+            "https://ubuntu.com/security/notices/USN-5998-1",
+            "https://usn.ubuntu.com/4495-1",
+            "https://usn.ubuntu.com/4495-1/",
+            "https://www.cve.org/CVERecord?id=CVE-2019-17571",
+            "https://www.debian.org/security/2020/dsa-4686",
+            "https://www.oracle.com/security-alerts/cpuApr2021.html",
+            "https://www.oracle.com/security-alerts/cpuapr2020.html",
+            "https://www.oracle.com/security-alerts/cpuapr2022.html",
+            "https://www.oracle.com/security-alerts/cpujul2020.html",
+            "https://www.oracle.com/security-alerts/cpujul2022.html"
+          ],
+          "PublishedDate": "2019-12-20T17:15:11.893Z",
+          "LastModifiedDate": "2026-06-17T02:24:11.027Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2022-23305",
+          "VendorIDs": [
+            "GHSA-65fg-84f6-3jq3"
+          ],
+          "PkgID": "log4j:log4j:1.2.17",
+          "PkgName": "log4j:log4j",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/log4j/log4j@1.2.17",
+            "UID": "bfe7e97a996f0000"
+          },
+          "InstalledVersion": "1.2.17",
+          "Status": "affected",
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2022-23305",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory Maven",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Amaven"
+          },
+          "Fingerprint": "sha256:173ddff09fea0b4196909ffe4e69741eff01b24a6fb52fb8fff1007ec0443ce5",
+          "Title": "log4j: SQL injection in Log4j 1.x when application is configured to use JDBCAppender",
+          "Description": "By design, the JDBCAppender in Log4j 1.2.x accepts an SQL statement as a configuration parameter where the values to be inserted are converters from PatternLayout. The message converter, %m, is likely to always be included. This allows attackers to manipulate the SQL by entering crafted strings into input fields or headers of an application that are logged allowing unintended SQL queries to be executed. Note this issue only affects Log4j 1.x when specifically configured to use the JDBCAppender, which is not the default. Beginning in version 2.0-beta8, the JDBCAppender was re-introduced with proper support for parameterized SQL queries and further customization over the columns written to in logs. Apache Log4j 1.2 reached end of life in August 2015. Users should upgrade to Log4j 2 as it addresses numerous other issues from the previous versions.",
+          "Severity": "CRITICAL",
+          "CweIDs": [
+            "CWE-89"
+          ],
+          "VendorSeverity": {
+            "alma": 3,
+            "amazon": 3,
+            "ghsa": 4,
+            "nvd": 4,
+            "oracle-oval": 3,
+            "redhat": 3,
+            "rocky": 3,
+            "ubuntu": 2
+          },
+          "CVSS": {
+            "ghsa": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 9.8
+            },
+            "nvd": {
+              "V2Vector": "AV:N/AC:M/Au:N/C:P/I:P/A:P",
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "V2Score": 6.8,
+              "V3Score": 9.8
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 8.8
+            }
+          },
+          "References": [
+            "http://www.openwall.com/lists/oss-security/2022/01/18/4",
+            "https://access.redhat.com/security/cve/CVE-2022-23305",
+            "https://bugzilla.redhat.com/show_bug.cgi?id=2031667",
+            "https://bugzilla.redhat.com/show_bug.cgi?id=2041949",
+            "https://bugzilla.redhat.com/show_bug.cgi?id=2041959",
+            "https://bugzilla.redhat.com/show_bug.cgi?id=2041967",
+            "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-4104",
+            "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2022-23302",
+            "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2022-23305",
+            "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2022-23307",
+            "https://errata.almalinux.org/8/ALSA-2022-0290.html",
+            "https://errata.rockylinux.org/RLSA-2022:0290",
+            "https://github.com/apache/logging-log4j1",
+            "https://linux.oracle.com/cve/CVE-2022-23305.html",
+            "https://linux.oracle.com/errata/ELSA-2022-9419.html",
+            "https://lists.apache.org/thread/pt6lh3pbsvxqlwlp4c5l798dv2hkc85y",
+            "https://logging.apache.org/log4j/1.2/index.html",
+            "https://nvd.nist.gov/vuln/detail/CVE-2022-23305",
+            "https://security.netapp.com/advisory/ntap-20220217-0007",
+            "https://security.netapp.com/advisory/ntap-20220217-0007/",
+            "https://ubuntu.com/security/notices/USN-5998-1",
+            "https://ubuntu.com/security/notices/USN-7590-1",
+            "https://www.cve.org/CVERecord?id=CVE-2022-23305",
+            "https://www.openwall.com/lists/oss-security/2022/01/18/4",
+            "https://www.oracle.com/security-alerts/cpuapr2022.html",
+            "https://www.oracle.com/security-alerts/cpujul2022.html"
+          ],
+          "PublishedDate": "2022-01-18T16:15:08.35Z",
+          "LastModifiedDate": "2026-06-17T04:29:50.293Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2022-23307",
+          "VendorIDs": [
+            "GHSA-f7vh-qwp3-x37m"
+          ],
+          "PkgID": "log4j:log4j:1.2.17",
+          "PkgName": "log4j:log4j",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/log4j/log4j@1.2.17",
+            "UID": "bfe7e97a996f0000"
+          },
+          "InstalledVersion": "1.2.17",
+          "Status": "affected",
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2022-23307",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory Maven",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Amaven"
+          },
+          "Fingerprint": "sha256:2f3ade64ea3b7ed2fc3cb93eabfb8383182c68df2b315f844c3aee0fae57b10f",
+          "Title": "log4j: Unsafe deserialization flaw in Chainsaw log viewer",
+          "Description": "CVE-2020-9493 identified a deserialization issue that was present in Apache Chainsaw. Prior to Chainsaw V2.0 Chainsaw was a component of Apache Log4j 1.2.x where the same issue exists.",
+          "Severity": "CRITICAL",
+          "CweIDs": [
+            "CWE-502"
+          ],
+          "VendorSeverity": {
+            "alma": 3,
+            "amazon": 3,
+            "ghsa": 4,
+            "nvd": 3,
+            "oracle-oval": 3,
+            "redhat": 3,
+            "rocky": 3,
+            "ubuntu": 2
+          },
+          "CVSS": {
+            "ghsa": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 9.8
+            },
+            "nvd": {
+              "V2Vector": "AV:N/AC:L/Au:S/C:C/I:C/A:C",
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+              "V2Score": 9,
+              "V3Score": 8.8
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 8.8
+            }
+          },
+          "References": [
+            "https://access.redhat.com/security/cve/CVE-2022-23307",
+            "https://bugzilla.redhat.com/show_bug.cgi?id=2031667",
+            "https://bugzilla.redhat.com/show_bug.cgi?id=2041949",
+            "https://bugzilla.redhat.com/show_bug.cgi?id=2041959",
+            "https://bugzilla.redhat.com/show_bug.cgi?id=2041967",
+            "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-4104",
+            "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2022-23302",
+            "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2022-23305",
+            "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2022-23307",
+            "https://errata.almalinux.org/8/ALSA-2022-0290.html",
+            "https://errata.rockylinux.org/RLSA-2022:0290",
+            "https://linux.oracle.com/cve/CVE-2022-23307.html",
+            "https://linux.oracle.com/errata/ELSA-2022-9419.html",
+            "https://lists.apache.org/thread/rg4yyc89vs3dw6kpy3r92xop9loywyhh",
+            "https://logging.apache.org/log4j/1.2/index.html",
+            "https://nvd.nist.gov/vuln/detail/CVE-2022-23307",
+            "https://ubuntu.com/security/notices/USN-5998-1",
+            "https://ubuntu.com/security/notices/USN-7590-1",
+            "https://www.cve.org/CVERecord?id=CVE-2022-23307",
+            "https://www.openwall.com/lists/oss-security/2022/01/18/5",
+            "https://www.oracle.com/security-alerts/cpuapr2022.html",
+            "https://www.oracle.com/security-alerts/cpujul2022.html"
+          ],
+          "PublishedDate": "2022-01-18T16:15:08.403Z",
+          "LastModifiedDate": "2026-06-17T04:29:50.5Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2021-4104",
+          "VendorIDs": [
+            "GHSA-fp5r-v3w9-4333"
+          ],
+          "PkgID": "log4j:log4j:1.2.17",
+          "PkgName": "log4j:log4j",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/log4j/log4j@1.2.17",
+            "UID": "bfe7e97a996f0000"
+          },
+          "InstalledVersion": "1.2.17",
+          "Status": "affected",
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2021-4104",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory Maven",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Amaven"
+          },
+          "Fingerprint": "sha256:184ec1412f71a3c2651cf311c9ce63403671a246f619c11038b78c923bdc580a",
+          "Title": "log4j: Remote code execution in Log4j 1.x when application is configured to use JMSAppender",
+          "Description": "JMSAppender in Log4j 1.2 is vulnerable to deserialization of untrusted data when the attacker has write access to the Log4j configuration. The attacker can provide TopicBindingName and TopicConnectionFactoryBindingName configurations causing JMSAppender to perform JNDI requests that result in remote code execution in a similar fashion to CVE-2021-44228. Note this issue only affects Log4j 1.2 when specifically configured to use JMSAppender, which is not the default. Apache Log4j 1.2 reached end of life in August 2015. Users should upgrade to Log4j 2 as it addresses numerous other issues from the previous versions.",
+          "Severity": "HIGH",
+          "CweIDs": [
+            "CWE-502"
+          ],
+          "VendorSeverity": {
+            "alma": 3,
+            "amazon": 3,
+            "ghsa": 3,
+            "nvd": 3,
+            "oracle-oval": 3,
+            "redhat": 2,
+            "rocky": 3,
+            "ubuntu": 2
+          },
+          "CVSS": {
+            "ghsa": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 7.5
+            },
+            "nvd": {
+              "V2Vector": "AV:N/AC:M/Au:S/C:P/I:P/A:P",
+              "V3Vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+              "V2Score": 6,
+              "V3Score": 7.5
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 7.5
+            }
+          },
+          "References": [
+            "http://www.openwall.com/lists/oss-security/2022/01/18/3",
+            "https://access.redhat.com/security/cve/CVE-2021-4104",
+            "https://bugzilla.redhat.com/show_bug.cgi?id=2031667",
+            "https://bugzilla.redhat.com/show_bug.cgi?id=2041949",
+            "https://bugzilla.redhat.com/show_bug.cgi?id=2041959",
+            "https://bugzilla.redhat.com/show_bug.cgi?id=2041967",
+            "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-4104",
+            "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2022-23302",
+            "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2022-23305",
+            "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2022-23307",
+            "https://errata.almalinux.org/8/ALSA-2022-0290.html",
+            "https://errata.rockylinux.org/RLSA-2022:0290",
+            "https://github.com/apache/logging-log4j2",
+            "https://github.com/apache/logging-log4j2/pull/608#issuecomment-990494126",
+            "https://github.com/apache/logging-log4j2/pull/608#issuecomment-991723301",
+            "https://linux.oracle.com/cve/CVE-2021-4104.html",
+            "https://linux.oracle.com/errata/ELSA-2022-9056.html",
+            "https://lists.apache.org/thread/0x4zvtq92yggdgvwfgsftqrj4xx5w0nx",
+            "https://nvd.nist.gov/vuln/detail/CVE-2021-4104",
+            "https://psirt.global.sonicwall.com/vuln-detail/SNWLID-2021-0033",
+            "https://security.gentoo.org/glsa/202209-02",
+            "https://security.gentoo.org/glsa/202310-16",
+            "https://security.gentoo.org/glsa/202312-02",
+            "https://security.gentoo.org/glsa/202312-04",
+            "https://security.netapp.com/advisory/ntap-20211223-0007",
+            "https://security.netapp.com/advisory/ntap-20211223-0007/",
+            "https://ubuntu.com/security/notices/USN-5223-1",
+            "https://ubuntu.com/security/notices/USN-5223-2",
+            "https://www.cve.org/CVERecord?id=CVE-2021-4104",
+            "https://www.cve.org/CVERecord?id=CVE-2021-44228",
+            "https://www.kb.cert.org/vuls/id/930724",
+            "https://www.openwall.com/lists/oss-security/2021/12/13/1",
+            "https://www.openwall.com/lists/oss-security/2021/12/13/2",
+            "https://www.oracle.com/security-alerts/cpuapr2022.html",
+            "https://www.oracle.com/security-alerts/cpujan2022.html",
+            "https://www.oracle.com/security-alerts/cpujul2022.html"
+          ],
+          "PublishedDate": "2021-12-14T12:15:12.2Z",
+          "LastModifiedDate": "2026-06-17T04:19:02.513Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2022-23302",
+          "VendorIDs": [
+            "GHSA-w9p3-5cr8-m3jj"
+          ],
+          "PkgID": "log4j:log4j:1.2.17",
+          "PkgName": "log4j:log4j",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/log4j/log4j@1.2.17",
+            "UID": "bfe7e97a996f0000"
+          },
+          "InstalledVersion": "1.2.17",
+          "Status": "affected",
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2022-23302",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory Maven",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Amaven"
+          },
+          "Fingerprint": "sha256:b52e4709dc6c14a90bc40c329cfbd7f71414d5f111d6b76a6167680f400dd75b",
+          "Title": "log4j: Remote code execution in Log4j 1.x when application is configured to use JMSSink",
+          "Description": "JMSSink in all versions of Log4j 1.x is vulnerable to deserialization of untrusted data when the attacker has write access to the Log4j configuration or if the configuration references an LDAP service the attacker has access to. The attacker can provide a TopicConnectionFactoryBindingName configuration causing JMSSink to perform JNDI requests that result in remote code execution in a similar fashion to CVE-2021-4104. Note this issue only affects Log4j 1.x when specifically configured to use JMSSink, which is not the default. Apache Log4j 1.2 reached end of life in August 2015. Users should upgrade to Log4j 2 as it addresses numerous other issues from the previous versions.",
+          "Severity": "HIGH",
+          "CweIDs": [
+            "CWE-502"
+          ],
+          "VendorSeverity": {
+            "alma": 3,
+            "amazon": 3,
+            "ghsa": 3,
+            "nvd": 3,
+            "oracle-oval": 3,
+            "redhat": 2,
+            "rocky": 3,
+            "ubuntu": 1
+          },
+          "CVSS": {
+            "ghsa": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 8.8
+            },
+            "nvd": {
+              "V2Vector": "AV:N/AC:M/Au:S/C:P/I:P/A:P",
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+              "V2Score": 6,
+              "V3Score": 8.8
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 8.8
+            }
+          },
+          "References": [
+            "http://www.openwall.com/lists/oss-security/2022/01/18/3",
+            "https://access.redhat.com/security/cve/CVE-2022-23302",
+            "https://bugzilla.redhat.com/show_bug.cgi?id=2031667",
+            "https://bugzilla.redhat.com/show_bug.cgi?id=2041949",
+            "https://bugzilla.redhat.com/show_bug.cgi?id=2041959",
+            "https://bugzilla.redhat.com/show_bug.cgi?id=2041967",
+            "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-4104",
+            "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2022-23302",
+            "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2022-23305",
+            "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2022-23307",
+            "https://errata.almalinux.org/8/ALSA-2022-0290.html",
+            "https://errata.rockylinux.org/RLSA-2022:0290",
+            "https://github.com/apache/logging-log4j1",
+            "https://linux.oracle.com/cve/CVE-2022-23302.html",
+            "https://linux.oracle.com/errata/ELSA-2022-9419.html",
+            "https://lists.apache.org/thread/bsr3l5qz4g0myrjhy9h67bcxodpkwj4w",
+            "https://logging.apache.org/log4j/1.2/index.html",
+            "https://nvd.nist.gov/vuln/detail/CVE-2022-23302",
+            "https://security.netapp.com/advisory/ntap-20220217-0006",
+            "https://security.netapp.com/advisory/ntap-20220217-0006/",
+            "https://ubuntu.com/security/notices/USN-5998-1",
+            "https://ubuntu.com/security/notices/USN-7590-1",
+            "https://www.cve.org/CVERecord?id=CVE-2022-23302",
+            "https://www.openwall.com/lists/oss-security/2022/01/18/3",
+            "https://www.oracle.com/security-alerts/cpuapr2022.html",
+            "https://www.oracle.com/security-alerts/cpujul2022.html",
+            "https://www.vicarius.io/vsociety/posts/cve-2022-23302-detect-log4j-1217-vulnerability",
+            "https://www.vicarius.io/vsociety/posts/cve-2022-23302-mitigate-log4j-1217-vulnerability"
+          ],
+          "PublishedDate": "2022-01-18T16:15:08.3Z",
+          "LastModifiedDate": "2026-06-17T04:29:49.853Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2023-26464",
+          "VendorIDs": [
+            "GHSA-vp98-w2p3-mv35"
+          ],
+          "PkgID": "log4j:log4j:1.2.17",
+          "PkgName": "log4j:log4j",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/log4j/log4j@1.2.17",
+            "UID": "bfe7e97a996f0000"
+          },
+          "InstalledVersion": "1.2.17",
+          "FixedVersion": "2.0",
+          "Status": "fixed",
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2023-26464",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory Maven",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Amaven"
+          },
+          "Fingerprint": "sha256:d705ab480b2b8001b69b5d88df798ee02854a72877f0766cc3d8154ba6e96f5d",
+          "Title": "log4j1-socketappender: DoS via hashmap logging",
+          "Description": "** UNSUPPORTED WHEN ASSIGNED **\n\nWhen using the Chainsaw or SocketAppender components with Log4j 1.x on JRE less than 1.7, an attacker that manages to cause a logging entry involving a specially-crafted (ie, deeply nested) \nhashmap or hashtable (depending on which logging component is in use) to be processed could exhaust the available memory in the virtual machine and achieve Denial of Service when the object is deserialized.\n\nThis issue affects Apache Log4j before 2. Affected users are recommended to update to Log4j 2.x.\n\nNOTE: This vulnerability only affects products that are no longer supported by the maintainer.",
+          "Severity": "HIGH",
+          "CweIDs": [
+            "CWE-502"
+          ],
+          "VendorSeverity": {
+            "ghsa": 3,
+            "nvd": 3,
+            "redhat": 3
+          },
+          "CVSS": {
+            "ghsa": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "V3Score": 7.5
+            },
+            "nvd": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "V3Score": 7.5
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "V3Score": 7.5
+            }
+          },
+          "References": [
+            "https://access.redhat.com/security/cve/CVE-2023-26464",
+            "https://github.com/apache/logging-log4j2",
+            "https://lists.apache.org/thread/wkx6grrcjkh86crr49p4blc1v1nflj3t",
+            "https://nvd.nist.gov/vuln/detail/CVE-2023-26464",
+            "https://security.netapp.com/advisory/ntap-20230505-0008",
+            "https://security.netapp.com/advisory/ntap-20230505-0008/",
+            "https://www.cve.org/CVERecord?id=CVE-2023-26464",
+            "https://www.ibm.com/support/pages/security-bulletin-vulnerability-log4j-1216jar-affect-ibm-operations-analytics-log-analysis-cve-2023-26464"
+          ],
+          "PublishedDate": "2023-03-10T14:15:10.453Z",
+          "LastModifiedDate": "2026-06-17T05:43:23.487Z"
+        }
+      ]
+    }
+  ]
+}

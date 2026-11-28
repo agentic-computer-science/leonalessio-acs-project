@@ -81,11 +81,12 @@ cve-autofix/                         scripts, setup action, reusable workflow
   .github/actions/setup/action.yml   installs Java, Trivy, Claude Code (pinned)
   .github/workflows/autofix.yml      reusable workflow (on: workflow_call)
 
-policy-service/                      same shape: claims-service, customer-service
+communication-service/               same shape: payment-service, customer-service
   build.gradle.kts
   settings.gradle.kts
   gradle/libs.versions.toml
   gradle.lockfile
+  settings-gradle.lockfile
   gradle/wrapper/                    never edited by the agent
   src/main/   src/test/
   Dockerfile                         multi-stage, older pinned JRE base image
@@ -113,7 +114,7 @@ Jobs talk to each other only through these files, passed as artifacts. Define th
 ```json
 {
   "schema": 1,
-  "repo": "policy-service",
+  "repo": "communication-service",
   "base_commit": "<sha>",
   "trivy_version": "<pinned version>",
   "findings": [
@@ -133,7 +134,7 @@ Jobs talk to each other only through these files, passed as artifacts. Define th
 ```
 
 - `fixed_versions`: every fixed version Trivy lists for the package's CVEs, as Trivy writes them. The agent chooses the version; the scan doesn't.
-- `status`: `fixable`, or `no-fix` when Trivy lists no fixed version; `no-fix` goes straight to needs human review.
+- `status`: `fixable`, or `no-fix` when Trivy lists no fixed version for at least one of its CVEs; `no-fix` goes straight to needs human review.
 
 `verify.json` records each check; checks that didn't run stay `null`:
 
@@ -173,7 +174,7 @@ Five entry points, all in `autofix/cli/`. `verify.py` is the one the others depe
 1. Record the base commit, then build and test the untouched service once with `./gradlew build`. Write `baseline.json`. If the baseline fails, stop the run: fixing a broken service measures nothing.
 2. Download the Trivy vulnerability DB and Java DB. Only this job updates them.
 3. Run `trivy fs --scanners vuln --format json .` and save it as `trivy-before.json`.
-4. Group the results by package, with all its CVEs and every fixed version Trivy lists. A package with no fixed version gets status `no-fix`.
+4. Group the results by package, with all its CVEs and every fixed version Trivy lists. A package gets status `no-fix` when any of its CVEs has no fixed version.
 5. Write `findings.json` and set the job output `findings_count` (fixable findings only).
 
 ### verify.py (fix loop and verify job)
@@ -276,16 +277,16 @@ The setup action (`.github/actions/setup/action.yml`) installs Java 21 with `act
 
 ## Mock services
 
-Three Spring Boot services carry deliberately old dependencies, from easy to impossible; the Angular app is a stretch goal (phase 7). Write each expected outcome down before the first run, so the evaluation can compare against it.
+Three Spring Boot services in the `agentic-computer-science` organization carry deliberately old dependencies, from easy to impossible; the Angular app is a stretch goal (phase 7). Each expected outcome is written down before the first run, in this table and in the service's README, so the evaluation can compare against it.
 
 | Service | Planted dependency | Level | Expected outcome |
 | --- | --- | --- | --- |
-| policy-service | `commons-text` 1.9 in a template helper (Text4Shell) | 1: direct, no code change | Fixed in attempt 1 |
-| policy-service | Spring Boot pinned to an early 4.0.x patch | 2: managed by Spring's BOM | Fixed by a plugin bump or a version property |
-| claims-service | `log4j-core` 2.14.1 declared directly (Log4Shell) | 1 | Fixed in attempt 1 |
-| claims-service | SnakeYAML 1.33 used through `new Constructor(Claim.class)` | 3: the fix needs a code change | Fixed after a repair attempt |
-| customer-service | `log4j` 1.2.17 | 4: no fixed version exists | Needs human review, no agent session |
-| customer-service | a library whose only fix is a new major that removes APIs the service uses | 4 | Reverted after 3 attempts |
+| communication-service | `commons-text` 1.9 in the message templates (Text4Shell, CVE-2022-42889) | 1: direct, no code change | Fixed in attempt 1 |
+| communication-service | Spring Boot pinned to 4.0.0; its BOM brings 11 vulnerable packages (Tomcat, Spring Framework, Jackson, Logback, Log4j API) | 2: managed by Spring's BOM | Fixed by a 4.0.x plugin bump, plus a version property where 4.0.x doesn't reach the fix |
+| payment-service | `commons-collections` 3.2.1 in the idempotency cache (CVE-2015-7501) | 1 | Fixed in attempt 1 |
+| payment-service | SnakeYAML 1.33 used through `new Constructor(PaymentMethods.class)` (CVE-2022-1471) | 3: the fix needs a code change | Fixed after a repair attempt |
+| customer-service | `log4j` 1.2.17 in the activity log | 4: no fixed version exists | Needs human review, no agent session |
+| customer-service | H2 1.4.200: fixed only in 2.x, which removes `org.h2.api.TimestampWithTimeZone` that the repository reads | 4 | Reverted after 3 attempts |
 | portal-frontend (stretch) | an npm transitive vulnerability; an Angular CVE fixed only in the next major | 1 and 4 | Fixed via `overrides`; needs human review |
 
 Every service needs:
@@ -293,7 +294,15 @@ Every service needs:
 - Tests that exercise each planted library, at least one per dependency. Without them a breaking bump passes.
 - A `resolveAndLockAll` task, as in Gradle's dependency-locking docs, so one command rewrites every lockfile.
 - A multi-stage `Dockerfile`: build on `eclipse-temurin:21-jdk`, run on `eclipse-temurin:21-jre` pinned to an older digest, so the image scan has base-image CVEs to report.
-- Each planted version checked with Trivy before relying on it, since the DB decides the fixed versions. If Spring Boot 4 won't start with SnakeYAML 1.33, use `application.properties` or choose another API-breaking upgrade. Pick the level-4 major-only library the same way.
+- Each planted version checked with Trivy before relying on it, since the DB decides the fixed versions. The phase 1 scans are in `tests/fixtures/<service>-trivy.json`.
+
+Findings from phase 1 that shape the plants:
+
+- Log4Shell can't be planted: Spring Boot 4 registers a Log4j `PropertySource` that needs log4j-api 2.24 or later, and log4j-core 2.14.1 fails to start against it. payment-service's level-1 plant is `commons-collections` 3.2.1 instead.
+- SnakeYAML 1.33 runs under Spring Boot 4 as long as the service uses `application.properties`, not `application.yml`.
+- payment-service declares SnakeYAML with an explicit version, which overrides the 2.x version Spring's BOM manages.
+- Trivy lists `2.0` as the fixed version of `log4j:log4j` for CVE-2023-26464, but that is Log4j 2, a different artifact. So `scan.py` marks a package `no-fix` when any of its CVEs has no fixed version, since a finding counts as fixed only when all its CVEs are gone.
+- Trivy writes several fixed versions as one string (`"11.0.15, 10.1.50, 9.0.113"`); `trivy.py` splits them.
 
 ## Implementation phases
 
@@ -310,37 +319,37 @@ Use the same opening prompt for every phase:
 
 ### Phase 1 · First mock service (30 Nov – 1 Dec)
 
-- policy-service from Spring Initializr: Gradle Kotlin DSL, Java 21, Spring Boot 4.x, Web. Add the version catalog, dependency locking, `resolveAndLockAll`, the level 1–2 plants with their tests, the `Dockerfile` and `ci.yml`.
-- Done when: `./gradlew build` passes, and Trivy run by hand lists the planted CVEs. Save that JSON as `tests/fixtures/policy-trivy.json` in `cve-autofix`.
+- communication-service, payment-service and customer-service, each shaped like a Spring Initializr project: Gradle Kotlin DSL, Java 21, Spring Boot 4.x, Spring Web MVC. Add the version catalog, dependency locking, `resolveAndLockAll`, the plants from Mock services with their tests, the `Dockerfile` and `ci.yml`.
+- Done when: `./gradlew build` passes in each service, and Trivy run by hand lists the planted CVEs. Save that JSON as `tests/fixtures/<service>-trivy.json` in `cve-autofix`.
 
 ### Phase 2 · verify.py (2–3 Dec)
 
 - `gradle.py`, `trivy.py` (run, parse, compare), the diff helpers in `gitops.py`, and `cli/verify.py`.
-- Done when, on a policy-service clone: the untouched tree fails `--finding` (CVE still there); a hand-made correct bump passes; a bump plus a deleted test fails `diff_scope`; a version edit in the wrong place fails the re-scan; a disabled test task fails the test count; a correct bump plus an added old, vulnerable library fails the re-scan with it under `new_vulnerabilities`. Parser unit tests use the fixtures.
+- Done when, on a communication-service clone: the untouched tree fails `--finding` (CVE still there); a hand-made correct bump passes; a bump plus a deleted test fails `diff_scope`; a version edit in the wrong place fails the re-scan; a disabled test task fails the test count; a correct bump plus an added old, vulnerable library fails the re-scan with it under `new_vulnerabilities`. Parser unit tests use the fixtures.
 
 ### Phase 3 · scan.py (4 Dec)
 
 - Baseline, grouping per package with all fixed versions, `no-fix` detection, `findings.json`, the `findings_count` output.
-- Done when: on policy-service it lists the planted findings with their CVEs and fixed versions, and `baseline.json` matches a manual `./gradlew build`.
+- Done when: on communication-service it lists the planted findings with their CVEs and fixed versions, and `baseline.json` matches a manual `./gradlew build`.
 
 ### Phase 4 · orchestrator.py and the agent (5–7 Dec)
 
-- `agent.py`, both prompts, the loop, commits, revert, patches, `result.json`. Run it locally against a policy-service clone before any CI.
+- `agent.py`, both prompts, the loop, commits, revert, patches, `result.json`. Run it locally against a communication-service clone before any CI.
 - Done when: a local run with Opus 5.5 fixes the level 1–2 plants, one commit each, and a forced failure (max attempts 1 on a hard case) ends reverted with a clean tree.
 
 ### Phase 5 · Setup action and workflows (8–10 Dec)
 
-- The setup action, `autofix.yml` with run-scan, fix, verify and open-pr, the `AUTOFIX_PAT` secret, and the caller workflow in policy-service.
-- Done when: `workflow_dispatch` on policy-service opens a PR, the service's `ci.yml` runs on it, and only the fix job references the API key.
+- The setup action, `autofix.yml` with run-scan, fix, verify and open-pr, the `AUTOFIX_PAT` secret, and the caller workflow in communication-service.
+- Done when: `workflow_dispatch` on communication-service opens a PR, the service's `ci.yml` runs on it, and only the fix job references the API key.
 
 ### Phase 6 · Image scan and report (11–12 Dec)
 
-- The image step in the verify job (`image_scan.py`), `report.py`, and claims-service as the second service.
+- The image step in the verify job (`image_scan.py`), `report.py`, and payment-service as the second service.
 - Done when: both services get a PR whose report has Fixed, Needs human review (including base-image CVEs) and Checks sections. This is the 13 December milestone.
 
 ### Phase 7 · Remaining services, Angular as a stretch goal (14–20 Dec)
 
-- customer-service with the level-4 cases.
+- customer-service (built in phase 1) through the whole pipeline: its level-4 cases.
 - Stretch, only if phase 6 landed early: portal-frontend and `npm.py`. Scan `package-lock.json`, fix with `npm install`, `overrides` or `ng update` within the same major, verify with `ng build` and `ng test`.
 
 ### Phase 8 · Evaluation (21 Dec – 4 Jan)
@@ -380,7 +389,7 @@ Full plan: docs/PLAN.md. Work on one phase at a time.
 ## Commands
 - Tests: python -m pytest
 - Verify on a service clone:
-  python -m autofix.cli.verify --repo ../policy-service --base <sha> \
+  python -m autofix.cli.verify --repo ../communication-service --base <sha> \
     --scan-dir ./scan --finding <id> --out ./verify
 
 ## Never
@@ -408,8 +417,8 @@ The riskiest item is the level-3 and level-4 plants: they only work if the chose
 
 | Risk | Fallback |
 | --- | --- |
-| Spring Boot 4 won't start with SnakeYAML 1.33 | Use `application.properties`, or choose another API-breaking upgrade |
-| A managed-version property doesn't change `gradle.lockfile` | Check in phase 1 that `extra["tomcat.version"]` plus `resolveAndLockAll` updates the lockfile |
+| Spring Boot 4 won't start with SnakeYAML 1.33 | Checked in phase 1: it starts with `application.properties` |
+| A managed-version property doesn't change `gradle.lockfile` | Checked in phase 1: `extra["tomcat.version"] = "11.0.25"` plus `resolveAndLockAll` moves all three Tomcat artifacts, and the build passes |
 | The agent edits `build.gradle.kts` to hide failures | Forbidden paths, the test-count and test-failure checks, and the `build-script-changed` flag in the report |
 | Runaway agent cost | Turn cap, per-session timeout, run budget |
 | Trivy can't identify some jars in the image | Listed as mismatches in the report, not counted as findings |
@@ -418,4 +427,5 @@ The riskiest item is the level-3 and level-4 plants: they only work if the chose
 
 Open questions:
 
-- [ ] Which library fills the level-4 "major-only fix" slot? Pick it with Trivy in phase 7.
+- [x] Which library fills the level-4 "major-only fix" slot? H2 1.4.200, checked with Trivy in phase 1.
+- [ ] A strong model may port customer-service to H2 2.x (`OffsetDateTime` instead of `TimestampWithTimeZone`) and fix it after all. The evaluation records that as better than expected, not as an error.

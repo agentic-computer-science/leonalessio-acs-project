@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "repo": "policy-service",
+  "repo": "communication-service",
   "base_commit": "<sha>",
   "trivy_version": "<pinned version>",
   "findings": [

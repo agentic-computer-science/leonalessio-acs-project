@@ -81,6 +81,7 @@ cve-autofix/                         scripts, setup action, reusable workflow
   tests/                             pytest; fixtures are real Trivy JSON
   .github/actions/setup/action.yml   installs Java, Trivy, Claude Code (pinned)
   .github/workflows/autofix.yml      reusable workflow (on: workflow_call)
+  .github/workflows/scan-verify.yml  smoke test: pytest, then scan -> verify --all on each service
 
 communication-service/               same shape: payment-service, customer-service
   build.gradle.kts
@@ -134,7 +135,7 @@ Jobs talk to each other only through these files, passed as artifacts. Define th
 }
 ```
 
-- `fixed_versions`: every fixed version Trivy lists for the package's CVEs, as Trivy writes them. The agent chooses the version; the scan doesn't.
+- `fixed_versions`: every fixed version Trivy lists for the package's CVEs, as Trivy writes them, sorted lowest first. The agent chooses the version; the scan doesn't.
 - `status`: `fixable`, or `no-fix` when Trivy lists no fixed version for at least one of its CVEs; `no-fix` goes straight to needs human review.
 
 `verify.json` records each check; checks that didn't run stay `null`. A failed check also carries a one-line `reason`, and a failed diff scope lists its `files`:
@@ -172,11 +173,15 @@ Five entry points, all in `autofix/cli/`. `verify.py` is the one the others depe
 
 ### scan.py (run-scan job)
 
+`python -m autofix.cli.scan --repo . --out scan/ [--service <name>] [--trivy <path>] [--trivy-cache-dir <dir>] [--github-output "$GITHUB_OUTPUT"]`
+
+The checkout must be clean. Exit 1 means the baseline build failed; `baseline.json` is still written.
+
 1. Record the base commit, then build and test the untouched service once with `./gradlew build`. Write `baseline.json`. If the baseline fails, stop the run: fixing a broken service measures nothing.
 2. Download the Trivy vulnerability DB and Java DB. Only this job updates them.
 3. Run `trivy fs --scanners vuln --format json .` and save it as `trivy-before.json`.
 4. Group the results by package, with all its CVEs and every fixed version Trivy lists. A package gets status `no-fix` when any of its CVEs has no fixed version.
-5. Write `findings.json` and set the job output `findings_count` (fixable findings only).
+5. Write `findings.json` and set the job output `findings_count` (fixable findings only). The workflow passes `--github-output "$GITHUB_OUTPUT"`, so the script itself never reads CI variables.
 
 ### verify.py (fix loop and verify job)
 
@@ -335,6 +340,8 @@ Use the same opening prompt for every phase:
 
 - Baseline, grouping per package with all fixed versions, `no-fix` detection, `findings.json`, the `findings_count` output.
 - Done when: on communication-service it lists the planted findings with their CVEs and fixed versions, and `baseline.json` matches a manual `./gradlew build`.
+
+The `scan-verify` workflow (added with phase 3) runs `pytest`, then run-scan and verify for each mock service on its untouched `main`, passing the files as artifacts and the Trivy DB through `actions/cache`. It runs on `workflow_dispatch` and on pull requests that touch `autofix/`. Phase 5 replaces its inline Trivy install with the setup action.
 
 ### Phase 4 · orchestrator.py and the agent (5–7 Dec)
 

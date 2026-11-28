@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
@@ -58,3 +59,20 @@ def read_test_results(directory: str | Path) -> tuple[TestCounts, list[str]]:
             elif case.find("skipped") is not None:
                 skipped += 1
     return TestCounts(total=total, failed=failed, skipped=skipped), failing
+
+
+def versions(repo: str | Path, *, timeout: float = 10 * 60) -> tuple[str, str]:
+    """(Gradle version, Java version) that `./gradlew --version` reports."""
+    result = run(["./gradlew", "--version", "--no-daemon"], cwd=repo, timeout=timeout)
+    if result.returncode != 0:
+        raise ToolError(f"./gradlew --version failed: {tail(result.output, 20)}")
+    return parse_versions(result.output)
+
+
+def parse_versions(output: str) -> tuple[str, str]:
+    gradle = re.search(r"^Gradle (\S+)", output, re.MULTILINE)
+    # Gradle 9 prints "Launcher JVM:  21.0.9 (...)"; older releases print "JVM:  21.0.9 (...)".
+    java = re.search(r"^(?:Launcher )?JVM:\s+(\S+)", output, re.MULTILINE)
+    if not gradle or not java:
+        raise ToolError("./gradlew --version: Gradle or JVM version missing from output")
+    return gradle.group(1), java.group(1)

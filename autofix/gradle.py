@@ -10,6 +10,7 @@ from pathlib import Path
 
 from autofix.contracts import TestCounts
 from autofix.proc import ToolError, run, tail
+from autofix.trivy import version_key
 
 BUILD_TIMEOUT = 20 * 60
 LOG_TAIL_LINES = 150
@@ -76,3 +77,30 @@ def parse_versions(output: str) -> tuple[str, str]:
     if not gradle or not java:
         raise ToolError("./gradlew --version: Gradle or JVM version missing from output")
     return gradle.group(1), java.group(1)
+
+
+LOCKFILE = "gradle.lockfile"
+
+
+def locked_versions(lockfile_text: str, package: str) -> list[str]:
+    """Versions of `group:artifact` in a gradle.lockfile, lowest first.
+
+    Lines look like `org.apache.commons:commons-text:1.10.0=compileClasspath,...`.
+    """
+    found = set()
+    for line in lockfile_text.splitlines():
+        coordinates = line.split("=", 1)[0].strip()
+        if coordinates.startswith("#") or coordinates.count(":") != 2:
+            continue
+        group_artifact, _, version = coordinates.rpartition(":")
+        if group_artifact == package:
+            found.add(version)
+    return sorted(found, key=version_key)
+
+
+def read_locked_versions(repo: str | Path, package: str) -> list[str]:
+    path = Path(repo) / LOCKFILE
+    try:
+        return locked_versions(path.read_text(encoding="utf-8"), package)
+    except OSError as e:
+        raise ToolError(f"{path}: {e}") from e

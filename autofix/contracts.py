@@ -156,19 +156,28 @@ class VerifyResult:
 
 @dataclass
 class Session:
+    """One `claude -p` run: attempt 1 starts a session, later attempts resume it."""
+
     session_id: str
+    attempt: int
     turns: int
     cost_usd: float
     seconds: float
+    stop_reason: str  # claude's result subtype, e.g. "success", "error_max_turns"
+    verified: bool | None  # verify.py's verdict on this attempt; None if it didn't run
 
 
 @dataclass
 class FindingResult:
     id: str
-    status: Literal["fixed", "fixed-by-earlier", "reverted", "no-fix", "error"]
+    # skipped: never started because the run budget was spent
+    status: Literal["fixed", "fixed-by-earlier", "reverted", "no-fix", "skipped", "error"]
     attempts: int
     sessions: list[Session]
     last_failed_check: CheckName | None
+    fixed_version: str | None  # the locked version after the fix ("fixed" only)
+    commit: str | None  # the fix commit ("fixed" only)
+    reason: str | None = _omit_if_none()  # one line for "reverted", "skipped" and "error"
 
 
 @dataclass

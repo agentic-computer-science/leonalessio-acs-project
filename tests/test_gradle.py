@@ -78,3 +78,17 @@ def test_build_timeout_is_a_tool_error(tmp_path):
     script.chmod(script.stat().st_mode | stat.S_IEXEC)
     with pytest.raises(ToolError, match="timed out"):
         gradle.build(tmp_path, timeout=0.5)
+
+
+def test_locked_versions():
+    from autofix.gradle import locked_versions
+    text = """# This is a Gradle generated file for dependency locking.
+org.apache.commons:commons-text:1.10.0=compileClasspath,runtimeClasspath
+org.apache.commons:commons-text-extra:2.0=runtimeClasspath
+org.apache.tomcat.embed:tomcat-embed-core:11.0.9=runtimeClasspath
+org.apache.tomcat.embed:tomcat-embed-core:10.1.2=testRuntimeClasspath
+empty=annotationProcessor
+"""
+    assert locked_versions(text, "org.apache.commons:commons-text") == ["1.10.0"]
+    assert locked_versions(text, "org.apache.tomcat.embed:tomcat-embed-core") == ["10.1.2", "11.0.9"]
+    assert locked_versions(text, "log4j:log4j") == []

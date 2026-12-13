@@ -162,7 +162,7 @@ Jobs talk to each other only through these files, passed as artifacts. Define th
 The other files need only these fields:
 
 - `baseline.json`: `base_commit`, `build_ok`, `tests` (total, failed, skipped), `gradle_version`, `java_version`.
-- `result.json`: per finding `id`, `status` (`fixed`, `fixed-by-earlier`, `reverted`, `no-fix`), `attempts`, `sessions` (session id, turns, cost in USD, seconds), `last_failed_check`.
+- `result.json`: `model`, and per finding `id`, `status` (`fixed`, `fixed-by-earlier`, `reverted`, `no-fix`, `skipped` when the run budget was spent first, `error` after a repeated tool error), `attempts`, `sessions`, `last_failed_check`, `fixed_version` and `commit` (fixed only), and a one-line `reason` for reverted, skipped and error. Each entry in `sessions` is one `claude -p` run: session id, attempt, turns, cost in USD, seconds, `stop_reason` (claude's result subtype, such as `success` or `error_max_turns`) and `verified` (verify.py's verdict on that attempt), so false successes can be counted.
 - `image-scan.json`: image digest, base image, `os_findings` (fixable only), `library_findings`, `mismatches` (library CVEs in the image that the lockfile scan didn't show).
 
 Every script uses the same exit codes: 0 = passed, 1 = a check failed, 2 = tool error (timeout, missing tool, bad input). The orchestrator doesn't count exit code 2 as an attempt; it retries once, then records the finding as an error.
@@ -205,6 +205,10 @@ With `--all`, every check runs. A failed diff scope, build or test check fails t
 
 ### orchestrator.py (fix job)
 
+`python -m autofix.cli.orchestrator --repo <service> --scan-dir scan/ --out fix/ [--model claude-opus-5-5] [--max-attempts 3] [--max-turns 40] [--session-timeout 900] [--budget-usd 20] [--only <id>]... [--claude <path>] [--trivy <path>] [--trivy-cache-dir <dir>]`
+
+The checkout must be clean and at the scan's base commit, and `--out` and `--scan-dir` must be outside it (otherwise they count as changes). `--only` limits the run to some findings, for local runs. Exit 0 means the loop ran, whatever each finding's status; exit 2 is a tool error. Every attempt's `verify.json` is kept under `fix/attempts/`.
+
 1. Load `findings.json`. Mark `no-fix` findings as needs human review without starting an agent session.
 2. Order the fixable ones by severity, highest first.
 3. For each finding:
@@ -216,12 +220,15 @@ With `--all`, every check runs. A failed diff scope, build or test check fails t
    - Out of attempts: `git reset --hard <snapshot>` and `git clean -fd`; status `reverted`.
 4. Write `git format-patch <base>..HEAD -o fix/patches/` and `result.json`.
 
+verify.py runs as its own process, and its `verify.json` is the only verdict the loop reads. A tool error (the agent or verify.py) isn't an attempt: the loop retries once per finding, then reverts and records `error`. A session that ends without a result (bad key, no network) is a tool error too.
+
 ### The agent session (agent.py)
 
-- `claude -p` with the model, a turn cap (start at 40), a 15-minute timeout per session, and JSON output for the session id, turns and cost. Check `claude --help` for the exact flags.
-- Allowed tools: read, search and edit files; the shell only for `./gradlew`. No git, no network tools.
-- Environment: `ANTHROPIC_API_KEY` and nothing else secret. The checkout has no stored credentials.
-- Run budget: stop starting sessions once the run's total cost passes a limit (an input, default $20).
+- `claude -p --bare --model <model> --max-turns 40 --output-format json --permission-mode dontAsk --tools=Read,Glob,Grep,Edit,Write,Bash --allowedTools Read Glob Grep Edit Write "Bash(./gradlew:*)" --max-budget-usd <remaining budget>`, the prompt on stdin, and `--resume <session id>` for repairs. A 15-minute timeout per session. `--bare` skips hooks, plugins and CLAUDE.md discovery and reads the key only from `ANTHROPIC_API_KEY`.
+- Allowed tools: read, search and edit files; the shell only for `./gradlew`. No git, no network tools. With `dontAsk`, any other command (git, curl, a pipe or `&&`) is denied, not asked about.
+- Environment: a short allow-list (PATH, HOME, JAVA_HOME, proxy and CA variables) plus `ANTHROPIC_API_KEY`; nothing else secret, and no CI variables. The checkout has no stored credentials.
+- Run budget: stop starting sessions once the run's total cost passes a limit (an input, default $20); each session also gets the remaining budget as its own `--max-budget-usd`.
+- The prompts are `autofix/prompts/fix.md` and `repair.md`, filled with `string.Template`.
 
 The fix prompt contains:
 

@@ -19,14 +19,29 @@ class Completed:
     stderr: str = ""
 
 
-def run(args: list[str], *, cwd: str | Path, timeout: float, merge_stderr: bool = True) -> Completed:
-    """Run a command; a missing tool or a timeout raises ToolError."""
+def run(
+    args: list[str],
+    *,
+    cwd: str | Path,
+    timeout: float,
+    merge_stderr: bool = True,
+    input: str | None = None,
+    env: dict[str, str] | None = None,
+) -> Completed:
+    """Run a command; a missing tool or a timeout raises ToolError.
+
+    `input` goes to stdin (otherwise stdin is empty). `env` replaces the whole
+    environment when given; it is never logged.
+    """
     log(f"$ {' '.join(args)}  (in {cwd})")
     try:
         p = subprocess.run(
             args,
             cwd=cwd,
             timeout=timeout,
+            input=input,
+            stdin=None if input is not None else subprocess.DEVNULL,
+            env=env,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT if merge_stderr else subprocess.PIPE,
             text=True,

@@ -41,6 +41,23 @@ runs:
         distribution: temurin
         java-version: "21"
 
+    # Hosted runners share IP addresses, and Maven Central answers 429 Too
+    # Many Requests when they download too much. Gradle retries a 429, but by
+    # default only 3 times within about 3 seconds. 7 tries starting at 2 s
+    # (doubling) wait up to about 2 minutes per request. Set in the Gradle user
+    # home, so it applies to every build here, the agent's included, without
+    # touching the service.
+    - name: Gradle download retries
+      if: inputs.java == 'true'
+      shell: bash
+      run: |
+        props="${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
+        mkdir -p "$(dirname "$props")"
+        {
+          echo "systemProp.org.gradle.internal.repository.max.tentatives=7"
+          echo "systemProp.org.gradle.internal.repository.initial.backoff=2000"
+        } >> "$props"
+
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: "3.12"

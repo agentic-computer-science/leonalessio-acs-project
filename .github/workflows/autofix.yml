@@ -18,7 +18,7 @@ on:
     inputs:
       services:
         description: Services to fix, comma-separated
-        default: communication-service
+        default: communication-service,payment-service,customer-service
       model:
         description: Claude model
         default: claude-opus-5-5
@@ -37,9 +37,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # What a scheduled run fixes. Phase 6 adds payment-service, phase 7 customer-service.
-  SCHEDULED_SERVICES: communication-service
-  # The only repos a run may touch (AUTOFIX_PAT should be limited to them too).
+  SCHEDULED_SERVICES: communication-service,payment-service,customer-service
   KNOWN_SERVICES: communication-service payment-service customer-service
 
 jobs:

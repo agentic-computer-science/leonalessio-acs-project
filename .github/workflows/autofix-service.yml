@@ -1,7 +1,6 @@
-# CVE Auto-Fix for one service. autofix.yml calls it once per service; it
-# isn't started on its own.
+# CVE Auto-Fix for one service. autofix.yml calls it once per service;
 #
-#   run-scan ──► fix ──► verify ──► open-pr
+#   scan ──► fix ──► verify ──► open-pr
 #
 # The service is a repo in the same organization. The scripts and the setup
 # action come from this repo, at the commit the run started from. The jobs
@@ -52,7 +51,7 @@ env:
   TRIVY_CACHE: ${{ github.workspace }}/trivy-cache  # next to the checkouts, outside both
 
 jobs:
-  run-scan:
+  scan:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -92,8 +91,8 @@ jobs:
           if-no-files-found: ignore
 
   fix:
-    needs: run-scan
-    if: needs.run-scan.outputs.findings_count != '0'
+    needs: scan
+    if: needs.scan.outputs.findings_count != '0'
     runs-on: ubuntu-latest
     timeout-minutes: 240
     outputs:
@@ -106,7 +105,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ env.SERVICE_REPO }}
-          ref: ${{ needs.run-scan.outputs.base_commit }}
+          ref: ${{ needs.scan.outputs.base_commit }}
           path: service
           persist-credentials: false  # the agent must not find a token in .git/config
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -116,7 +115,7 @@ jobs:
       - uses: ./cve-autofix/.github/actions/setup
         with:
           claude: "true"
-      - name: Restore run-scan's Trivy DB
+      - name: Restore scan's Trivy DB
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.TRIVY_CACHE }}
@@ -148,7 +147,7 @@ jobs:
           if-no-files-found: ignore
 
   verify:
-    needs: [run-scan, fix]
+    needs: [scan, fix]
     if: needs.fix.outputs.patches != '0'
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -164,7 +163,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ env.SERVICE_REPO }}
-          ref: ${{ needs.run-scan.outputs.base_commit }}
+          ref: ${{ needs.scan.outputs.base_commit }}
           path: service
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -172,7 +171,7 @@ jobs:
           path: cve-autofix  # this repo, at the commit the run started from
           persist-credentials: false
       - uses: ./cve-autofix/.github/actions/setup
-      - name: Restore run-scan's Trivy DB
+      - name: Restore scan's Trivy DB
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.TRIVY_CACHE }}
@@ -186,7 +185,7 @@ jobs:
       - name: verify.py --all
         working-directory: cve-autofix
         env:
-          BASE: ${{ needs.run-scan.outputs.base_commit }}
+          BASE: ${{ needs.scan.outputs.base_commit }}
         run: >
           python -m autofix.cli.verify --repo ../service --base "$BASE" --scan-dir ../scan --all
           --out ../verify --trivy-cache-dir "$TRIVY_CACHE"
@@ -215,7 +214,7 @@ jobs:
           if-no-files-found: ignore
 
   open-pr:
-    needs: [run-scan, fix, verify]
+    needs: [scan, fix, verify]
     if: needs.fix.outputs.patches != '0'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -235,7 +234,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ env.SERVICE_REPO }}
-          ref: ${{ needs.run-scan.outputs.base_commit }}
+          ref: ${{ needs.scan.outputs.base_commit }}
           path: service
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

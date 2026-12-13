@@ -355,6 +355,8 @@ The `scan-verify` workflow (added with phase 3) runs `pytest`, then run-scan and
 - `agent.py`, both prompts, the loop, commits, revert, patches, `result.json`. Run it locally against a communication-service clone before any CI.
 - Done when: a local run with Opus 5.5 fixes the level 1–2 plants, one commit each, and a forced failure (max attempts 1 on a hard case) ends reverted with a clean tree.
 
+Status: the loop was checked on a communication-service clone with real Gradle, Trivy and verify.py, with a scripted stand-in in place of `claude`. A correct commons-text bump ended fixed, with one commit and one patch. An edit under `src/test/` with `--max-attempts 1` ended reverted, with the tree clean at the base commit. The run with Opus 5.5 still needs `ANTHROPIC_API_KEY`. It can't be stored as a network secret for api.anthropic.com, only as an environment variable.
+
 ### Phase 5 · Setup action and workflows (8–10 Dec)
 
 - The setup action, `autofix.yml` with run-scan, fix, verify and open-pr, the `AUTOFIX_PAT` secret, and the caller workflow in communication-service.

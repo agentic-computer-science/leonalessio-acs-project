@@ -77,7 +77,7 @@ def test_scan_writes_all_files(tmp_path):
     assert (findings.repo, findings.base_commit, findings.trivy_version) == ("customer-service", base, "0.76.2")
     assert {f.package: f.status for f in findings.findings} == {"com.h2database:h2": "fixable", "log4j:log4j": "no-fix"}
     assert json.loads((svc.out / "trivy-before.json").read_text())["Trivy"]["Version"] == "0.76.2"
-    assert svc.github_output.read_text() == "other=1\nfindings_count=1\n"
+    assert svc.github_output.read_text() == f"other=1\nfindings_count=1\nbase_commit={base}\n"
 
 
 def test_only_scan_updates_the_db(tmp_path):

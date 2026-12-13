@@ -9,7 +9,8 @@
 2. Download the Trivy DB and Java DB. Only this job updates them.
 3. Scan the lockfiles into trivy-before.json.
 4. Group the results per package into findings.json.
-5. With --github-output, append findings_count=<fixable findings> to it.
+5. With --github-output, append findings_count=<fixable findings> and
+   base_commit=<sha> to it.
 
 Exit codes: 0 passed, 1 the baseline build failed, 2 tool error.
 """
@@ -34,7 +35,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--service", help="service name for findings.json (default: the repo directory name)")
     p.add_argument("--trivy", default="trivy", help="trivy executable")
     p.add_argument("--trivy-cache-dir", type=Path, help="where Trivy keeps its DBs")
-    p.add_argument("--github-output", type=Path, help="file to append findings_count=N to")
+    p.add_argument("--github-output", type=Path, help="file to append findings_count=N and base_commit=<sha> to")
     p.add_argument("--build-timeout", type=float, default=gradle.BUILD_TIMEOUT, help="seconds")
     return p.parse_args(argv)
 
@@ -77,7 +78,7 @@ def scan(args: argparse.Namespace) -> int:
     log(f"scan: {len(findings)} findings, {fixable} fixable")
     if args.github_output is not None:
         with open(args.github_output, "a", encoding="utf-8") as fh:
-            fh.write(f"findings_count={fixable}\n")
+            fh.write(f"findings_count={fixable}\nbase_commit={base}\n")
     return ExitCode.PASSED
 
 

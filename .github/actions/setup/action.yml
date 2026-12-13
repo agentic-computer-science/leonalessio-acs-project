@@ -1,0 +1,95 @@
+name: cve-autofix setup
+description: >
+  Installs the pinned tools a cve-autofix job needs on ubuntu-latest: Java 21,
+  Python 3.12, Trivy (checksum-verified) and Claude Code (exact npm version),
+  and restores (or saves) the Gradle cache keyed on the service's lockfile.
+
+inputs:
+  java:
+    description: Install Java 21 and handle the Gradle cache
+    default: "true"
+  trivy:
+    description: Install Trivy
+    default: "true"
+  claude:
+    description: Install Claude Code (only the fix job needs it)
+    default: "false"
+  gradle-cache:
+    description: >
+      "save" (run-scan only: restore, and save at the end of the job),
+      "restore" (every later job: never writes the cache), or "none"
+    default: restore
+  service-path:
+    description: Path of the service checkout, for the Gradle cache key
+    default: service
+
+runs:
+  using: composite
+  steps:
+    - name: Check inputs
+      shell: bash
+      env:
+        GRADLE_CACHE: ${{ inputs.gradle-cache }}
+      run: |
+        case "$GRADLE_CACHE" in save|restore|none) ;; *)
+          echo "::error::gradle-cache must be save, restore or none, not '$GRADLE_CACHE'"; exit 1;;
+        esac
+
+    - if: inputs.java == 'true'
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: "21"
+
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.12"
+
+    - name: Install Trivy (pinned, checksum-verified)
+      if: inputs.trivy == 'true'
+      shell: bash
+      env:
+        TRIVY_VERSION: "0.76.2"
+        TRIVY_SHA256: "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf"  # trivy_0.76.2_Linux-64bit.tar.gz
+      run: |
+        archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+        curl -sSfL -o "$RUNNER_TEMP/$archive" \
+          "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${archive}"
+        echo "${TRIVY_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+        mkdir -p "$RUNNER_TEMP/bin"
+        tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/bin" trivy
+        echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+        "$RUNNER_TEMP/bin/trivy" --version | head -1
+
+    - name: Install Claude Code (exact version)
+      if: inputs.claude == 'true'
+      shell: bash
+      env:
+        CLAUDE_CODE_VERSION: "2.1.332"
+      run: |
+        npm install --global --no-fund --no-audit "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+        installed="$(claude --version | awk '{print $1}')"
+        if [ "$installed" != "$CLAUDE_CODE_VERSION" ]; then
+          echo "::error::installed Claude Code $installed, expected $CLAUDE_CODE_VERSION"; exit 1
+        fi
+
+    # Only run-scan saves the Gradle cache. The fix job runs the agent, so its
+    # ~/.gradle must never become another run's cache.
+    - name: Gradle cache (restore and save)
+      if: inputs.java == 'true' && inputs.gradle-cache == 'save'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: gradle-${{ runner.os }}-${{ hashFiles(format('{0}/gradle.lockfile', inputs.service-path), format('{0}/settings-gradle.lockfile', inputs.service-path), format('{0}/gradle/wrapper/gradle-wrapper.properties', inputs.service-path)) }}
+        restore-keys: gradle-${{ runner.os }}-
+    - name: Gradle cache (restore only)
+      if: inputs.java == 'true' && inputs.gradle-cache == 'restore'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: gradle-${{ runner.os }}-${{ hashFiles(format('{0}/gradle.lockfile', inputs.service-path), format('{0}/settings-gradle.lockfile', inputs.service-path), format('{0}/gradle/wrapper/gradle-wrapper.properties', inputs.service-path)) }}
+        restore-keys: gradle-${{ runner.os }}-

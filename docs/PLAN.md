@@ -290,7 +290,16 @@ One-time setup:
 3. Store `ANTHROPIC_API_KEY` (or a subscription's `CLAUDE_CODE_OAUTH_TOKEN`) as a secret. The caller passes both secrets explicitly, and each is referenced in one job only.
 4. Protect `main` in each service: a PR is required and `ci.yml` must pass. The bot never merges.
 
-The setup action (`.github/actions/setup/action.yml`) installs Java 21 with `actions/setup-java`, Python 3.12 with `actions/setup-python`, the pinned Trivy release after checking its SHA-256, and Claude Code at an exact npm version. Docker and the GitHub CLI are already on `ubuntu-latest`.
+The setup action (`.github/actions/setup/action.yml`) installs Java 21 with `actions/setup-java`, Python 3.12 with `actions/setup-python`, the pinned Trivy release (0.76.2) after checking its SHA-256, and Claude Code at an exact npm version (2.1.332, fix job only). Docker and the GitHub CLI are already on `ubuntu-latest`. It also handles the Gradle cache: run-scan restores and saves it, every later job only restores it, so the agent's `~/.gradle` never becomes another run's cache. Trivy runs with `--skip-version-check --disable-telemetry`, so it contacts only the DB registries.
+
+How `autofix.yml` works in practice:
+
+- Inputs: `autofix-ref` (required), `model`, `max-attempts`, `budget-usd`, `base-branch`. Secrets: `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`, and `AUTOFIX_PAT`.
+- Every job checks out the service and, separately, cve-autofix at `autofix-ref`, and runs the setup action from that checkout. The caller pins the workflow and `autofix-ref` to the same SHA. cve-autofix must be public for public services to call it.
+- run-scan exports `findings_count` and `base_commit` (from `scan.py --github-output`). fix, verify and open-pr check out exactly `base_commit`.
+- verify and open-pr apply `fix/patches/*.patch` to a fresh checkout with `git am`, so the commits are rebuilt from the patches alone.
+- open-pr pushes `cve-autofix/run-<run id>-<attempt>` with the PAT (`gh auth setup-git`) and opens the PR against `base-branch`. Until `report.py` (phase 6), the PR body is a short table written inline from `verify.json`, `result.json` and `findings.json`.
+- verify runs only when fix wrote a patch, and open-pr only when verify passed.
 
 ## Mock services
 
@@ -362,6 +371,8 @@ Status: the loop was checked on a communication-service clone with real Gradle, 
 
 - The setup action, `autofix.yml` with run-scan, fix, verify and open-pr, the `AUTOFIX_PAT` secret, and the caller workflow in communication-service.
 - Done when: `workflow_dispatch` on communication-service opens a PR, the service's `ci.yml` runs on it, and only the fix job references the API key.
+
+The `scan-verify` smoke test now gets its tools from the setup action, and runs on PRs that change it.
 
 ### Phase 6 · Image scan and report (11–12 Dec)
 

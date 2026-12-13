@@ -48,7 +48,7 @@ run-scan ──► fix ──► verify ──► open-pr
 
 job       secrets              reads                         writes
 run-scan  none                 service checkout              scan/ (findings, baseline, trivy-before), Trivy DB cache
-fix       ANTHROPIC_API_KEY    scan/                         fix/patches/, fix/result.json
+fix       Claude credential    scan/                         fix/patches/, fix/result.json
 verify    none                 scan/, fix/patches/           verify/verify.json, image/image-scan.json
 open-pr   AUTOFIX_PAT          all of the above              pr/report.md, branch, PR
 ```
@@ -162,7 +162,7 @@ Jobs talk to each other only through these files, passed as artifacts. Define th
 The other files need only these fields:
 
 - `baseline.json`: `base_commit`, `build_ok`, `tests` (total, failed, skipped), `gradle_version`, `java_version`.
-- `result.json`: per finding `id`, `status` (`fixed`, `fixed-by-earlier`, `reverted`, `no-fix`), `attempts`, `sessions` (session id, turns, cost in USD, seconds), `last_failed_check`.
+- `result.json`: `model`, `auth` (`api-key` or `subscription`, which says whether costs are billed or estimated), and per finding `id`, `status` (`fixed`, `fixed-by-earlier`, `reverted`, `no-fix`, `skipped` when the run budget was spent first, `error` after a repeated tool error), `attempts`, `sessions`, `last_failed_check`, `fixed_version` and `commit` (fixed only), and a one-line `reason` for reverted, skipped and error. Each entry in `sessions` is one `claude -p` run: session id, attempt, turns, cost in USD, seconds, `stop_reason` (claude's result subtype, such as `success` or `error_max_turns`) and `verified` (verify.py's verdict on that attempt), so false successes can be counted.
 - `image-scan.json`: image digest, base image, `os_findings` (fixable only), `library_findings`, `mismatches` (library CVEs in the image that the lockfile scan didn't show).
 
 Every script uses the same exit codes: 0 = passed, 1 = a check failed, 2 = tool error (timeout, missing tool, bad input). The orchestrator doesn't count exit code 2 as an attempt; it retries once, then records the finding as an error.
@@ -205,6 +205,10 @@ With `--all`, every check runs. A failed diff scope, build or test check fails t
 
 ### orchestrator.py (fix job)
 
+`python -m autofix.cli.orchestrator --repo <service> --scan-dir scan/ --out fix/ [--model claude-opus-5-5] [--max-attempts 3] [--max-turns 40] [--session-timeout 900] [--budget-usd 20] [--only <id>]... [--claude <path>] [--trivy <path>] [--trivy-cache-dir <dir>]`
+
+The checkout must be clean and at the scan's base commit, and `--out` and `--scan-dir` must be outside it (otherwise they count as changes). `--only` limits the run to some findings, for local runs. Exit 0 means the loop ran, whatever each finding's status; exit 2 is a tool error. Every attempt's `verify.json` is kept under `fix/attempts/`.
+
 1. Load `findings.json`. Mark `no-fix` findings as needs human review without starting an agent session.
 2. Order the fixable ones by severity, highest first.
 3. For each finding:
@@ -216,12 +220,16 @@ With `--all`, every check runs. A failed diff scope, build or test check fails t
    - Out of attempts: `git reset --hard <snapshot>` and `git clean -fd`; status `reverted`.
 4. Write `git format-patch <base>..HEAD -o fix/patches/` and `result.json`.
 
+verify.py runs as its own process, and its `verify.json` is the only verdict the loop reads. A tool error (the agent or verify.py) isn't an attempt: the loop retries once per finding, then reverts and records `error`. A session that ends without a result (bad key, no network) is a tool error too.
+
 ### The agent session (agent.py)
 
-- `claude -p` with the model, a turn cap (start at 40), a 15-minute timeout per session, and JSON output for the session id, turns and cost. Check `claude --help` for the exact flags.
-- Allowed tools: read, search and edit files; the shell only for `./gradlew`. No git, no network tools.
-- Environment: `ANTHROPIC_API_KEY` and nothing else secret. The checkout has no stored credentials.
-- Run budget: stop starting sessions once the run's total cost passes a limit (an input, default $20).
+- `claude -p --bare --model <model> --max-turns 40 --output-format json --permission-mode dontAsk --tools=Read,Glob,Grep,Edit,Write,Bash --allowedTools Read Glob Grep Edit Write "Bash(./gradlew:*)" --max-budget-usd <remaining budget>`, the prompt on stdin, and `--resume <session id>` for repairs. A 15-minute timeout per session. `--bare` skips hooks, plugins, user settings and CLAUDE.md discovery and reads the key only from `ANTHROPIC_API_KEY`.
+- Credential: `ANTHROPIC_API_KEY`, or else a Pro/Max subscription's `CLAUDE_CODE_OAUTH_TOKEN` (made with `claude setup-token`). The API key wins when both are set. `--bare` never reads the token, so the subscription mode uses `--safe-mode` instead, which turns off the same customizations and keeps normal auth. With a subscription, the reported cost is Claude Code's estimate, not a bill, and the subscription's usage limits can stop sessions mid-run (they end as `error`). `result.json` records which mode ran in `auth`. Check Anthropic's current terms before using a subscription for automated runs.
+- Allowed tools: read, search and edit files; the shell only for `./gradlew`. No git, no network tools. With `dontAsk`, any other command (git, curl, a pipe or `&&`) is denied, not asked about.
+- Environment: a short allow-list (PATH, HOME, JAVA_HOME, proxy and CA variables) plus the one credential in use; nothing else secret, and no CI variables. The checkout has no stored credentials.
+- Run budget: stop starting sessions once the run's total cost passes a limit (an input, default $20); each session also gets the remaining budget as its own `--max-budget-usd`.
+- The prompts are `autofix/prompts/fix.md` and `repair.md`, filled with `string.Template`.
 
 The fix prompt contains:
 
@@ -259,7 +267,7 @@ Builds `report.md` from `findings.json`, `verify.json`, `image-scan.json` and `r
 | Job | Needs | Secrets and access | Does |
 | --- | --- | --- | --- |
 | run-scan | – | none | baseline, lockfile scan, `findings_count` output |
-| fix | run-scan, only if `findings_count` isn't 0 | `ANTHROPIC_API_KEY` | per-finding loop, patches |
+| fix | run-scan, only if `findings_count` isn't 0 | `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` | per-finding loop, patches |
 | verify | run-scan, fix | none | `verify.py --all`, then `docker build` and `trivy image` |
 | open-pr | fix, verify; only if a patch exists | `AUTOFIX_PAT` | report, push the branch, `gh pr create` |
 
@@ -279,7 +287,7 @@ One-time setup:
 
 1. Create a fine-grained personal access token limited to the mock repos, with Contents and Pull requests set to read and write and a short expiry. Store it as the secret `AUTOFIX_PAT`.
 2. open-pr pushes and runs `gh pr create` with that token. A PR opened with `GITHUB_TOKEN` wouldn't start the service's own `ci.yml`; one opened with the PAT does.
-3. Store `ANTHROPIC_API_KEY` as a secret. The caller passes both secrets explicitly, and each is referenced in one job only.
+3. Store `ANTHROPIC_API_KEY` (or a subscription's `CLAUDE_CODE_OAUTH_TOKEN`) as a secret. The caller passes both secrets explicitly, and each is referenced in one job only.
 4. Protect `main` in each service: a PR is required and `ci.yml` must pass. The bot never merges.
 
 The setup action (`.github/actions/setup/action.yml`) installs Java 21 with `actions/setup-java`, Python 3.12 with `actions/setup-python`, the pinned Trivy release after checking its SHA-256, and Claude Code at an exact npm version. Docker and the GitHub CLI are already on `ubuntu-latest`.
@@ -348,6 +356,8 @@ The `scan-verify` workflow (added with phase 3) runs `pytest`, then run-scan and
 - `agent.py`, both prompts, the loop, commits, revert, patches, `result.json`. Run it locally against a communication-service clone before any CI.
 - Done when: a local run with Opus 5.5 fixes the level 1–2 plants, one commit each, and a forced failure (max attempts 1 on a hard case) ends reverted with a clean tree.
 
+Status: the loop was checked on a communication-service clone with real Gradle, Trivy and verify.py, with a scripted stand-in in place of `claude`. A correct commons-text bump ended fixed, with one commit and one patch. An edit under `src/test/` with `--max-attempts 1` ended reverted, with the tree clean at the base commit. The run with Opus 5.5 still needs `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`. In a Claude Code cloud environment neither can be a network secret, only an environment variable.
+
 ### Phase 5 · Setup action and workflows (8–10 Dec)
 
 - The setup action, `autofix.yml` with run-scan, fix, verify and open-pr, the `AUTOFIX_PAT` secret, and the caller workflow in communication-service.
@@ -405,7 +415,8 @@ Full plan: docs/PLAN.md. Work on one phase at a time.
 
 ## Never
 - Use aquasecurity/trivy-action.
-- Give the fix job any secret other than ANTHROPIC_API_KEY.
+- Give the fix job any secret other than its one Claude credential
+  (ANTHROPIC_API_KEY, or a subscription's CLAUDE_CODE_OAUTH_TOKEN).
 - Let actions/checkout persist credentials.
 - Edit a service's tests, Gradle wrapper or workflows from the pipeline.
 ```

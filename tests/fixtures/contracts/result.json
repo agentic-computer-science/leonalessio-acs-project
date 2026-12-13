@@ -1,26 +1,44 @@
 {
   "model": "claude-opus-5-5",
+  "auth": "api-key",
   "findings": [
     {
       "id": "gradle:org.apache.commons:commons-text",
       "status": "fixed",
       "attempts": 1,
-      "sessions": [{"session_id": "<session id>", "turns": 12, "cost_usd": 0.84, "seconds": 143.2}],
-      "last_failed_check": null
+      "sessions": [
+        {"session_id": "<session id>", "attempt": 1, "turns": 12, "cost_usd": 0.84, "seconds": 143.2,
+         "stop_reason": "success", "verified": true}
+      ],
+      "last_failed_check": null,
+      "fixed_version": "1.10.0",
+      "commit": "<sha>"
     },
     {
       "id": "gradle:org.yaml:snakeyaml",
       "status": "reverted",
       "attempts": 3,
-      "sessions": [{"session_id": "<session id>", "turns": 40, "cost_usd": 2.1, "seconds": 600.0}],
-      "last_failed_check": "build_and_tests"
+      "sessions": [
+        {"session_id": "<session id>", "attempt": 1, "turns": 40, "cost_usd": 1.2, "seconds": 400.0,
+         "stop_reason": "error_max_turns", "verified": false},
+        {"session_id": "<session id>", "attempt": 2, "turns": 18, "cost_usd": 0.6, "seconds": 150.0,
+         "stop_reason": "success", "verified": false},
+        {"session_id": "<session id>", "attempt": 3, "turns": 9, "cost_usd": 0.3, "seconds": 50.0,
+         "stop_reason": "success", "verified": false}
+      ],
+      "last_failed_check": "build_and_tests",
+      "fixed_version": null,
+      "commit": null,
+      "reason": "out of attempts (3); last failed check: build_and_tests"
     },
     {
       "id": "gradle:log4j:log4j",
       "status": "no-fix",
       "attempts": 0,
       "sessions": [],
-      "last_failed_check": null
+      "last_failed_check": null,
+      "fixed_version": null,
+      "commit": null
     }
   ]
 }

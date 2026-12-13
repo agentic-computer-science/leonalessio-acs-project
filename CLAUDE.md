@@ -27,6 +27,7 @@ Full plan: docs/PLAN.md. Work on one phase at a time.
 
 ## Never
 - Use aquasecurity/trivy-action.
-- Give the fix job any secret other than ANTHROPIC_API_KEY.
+- Give the fix job any secret other than its one Claude credential
+  (ANTHROPIC_API_KEY, or a subscription's CLAUDE_CODE_OAUTH_TOKEN).
 - Let actions/checkout persist credentials.
 - Edit a service's tests, Gradle wrapper or workflows from the pipeline.

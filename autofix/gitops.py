@@ -1,4 +1,4 @@
-"""Git helpers. Phase 2: what changed since the base commit, and whether it may."""
+"""Git helpers: what changed since the base commit, whether it may, and the fix loop's commits."""
 
 from __future__ import annotations
 
@@ -56,3 +56,42 @@ def check_diff_scope(paths: list[str]) -> DiffScope:
     outside = [p for p in paths if not any(_matches(p, a) for a in ALLOWED)]
     flags = ["build-script-changed"] if BUILD_SCRIPT in paths else []
     return DiffScope(passed=not outside, files=outside, flags=flags)
+
+
+# --- the fix loop: snapshot, commit, revert, patches -------------------------
+
+# Commits are made by the pipeline, never by the agent; the identity is fixed
+# so the checkout needs no git config.
+AUTHOR = ["-c", "user.name=cve-autofix", "-c", "user.email=cve-autofix@users.noreply.github.com"]
+
+
+def head(repo: str | Path) -> str:
+    return resolve_commit(repo, "HEAD")
+
+
+def is_clean(repo: str | Path) -> bool:
+    """No staged, unstaged or untracked (non-ignored) changes."""
+    return _git(repo, "status", "--porcelain", "--untracked-files=all").strip() == ""
+
+
+def commit_all(repo: str | Path, message: str) -> str:
+    """Stage every change, ignored files excepted, commit it, and return the new commit."""
+    _git(repo, "add", "--all")
+    _git(repo, *AUTHOR, "commit", "--no-verify", "--quiet", "-m", message)
+    return head(repo)
+
+
+def revert_to(repo: str | Path, snapshot: str) -> None:
+    """Drop every change since `snapshot`: `git reset --hard` plus `git clean -fd`."""
+    _git(repo, "reset", "--hard", "--quiet", snapshot)
+    _git(repo, "clean", "-fd", "--quiet")
+
+
+def format_patch(repo: str | Path, base: str, out_dir: str | Path) -> list[Path]:
+    """One patch per commit in base..HEAD, written to `out_dir` (emptied first)."""
+    out = Path(out_dir).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("*.patch"):
+        old.unlink()
+    listing = _git(repo, "format-patch", f"{base}..HEAD", "-o", str(out))
+    return [Path(p) for p in listing.splitlines() if p]

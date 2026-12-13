@@ -12,6 +12,8 @@ from autofix.proc import ToolError, log, run
 
 SCAN_TIMEOUT = 10 * 60
 NEW_VULNERABILITY_SEVERITIES = ("HIGH", "CRITICAL")
+# Trivy reaches only the DB registries: no update check, no usage data.
+QUIET = ["--quiet", "--skip-version-check", "--disable-telemetry"]
 
 
 @dataclass(frozen=True)
@@ -79,7 +81,7 @@ def download_dbs(cache_dir: str | Path | None, *, trivy: str = "trivy", timeout:
     """Download the vulnerability DB and the Java DB. Only run-scan does this."""
     cache = ["--cache-dir", str(Path(cache_dir).resolve())] if cache_dir is not None else []
     for flag in ("--download-db-only", "--download-java-db-only"):
-        result = run([trivy, "image", "--quiet", flag, *cache], cwd=".", timeout=timeout)
+        result = run([trivy, "image", *QUIET, flag, *cache], cwd=".", timeout=timeout)
         if result.returncode != 0:
             raise ToolError(f"trivy {flag} failed: {result.output.strip()[-2000:]}")
 
@@ -100,7 +102,7 @@ def scan_fs(
     """
     output = Path(output).resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
-    args = [trivy, "fs", "--quiet", "--scanners", "vuln", "--format", "json", "--output", str(output),
+    args = [trivy, "fs", *QUIET, "--scanners", "vuln", "--format", "json", "--output", str(output),
             "--skip-dirs", "build", "--skip-dirs", ".gradle"]
     if cache_dir is not None:
         args += ["--cache-dir", str(Path(cache_dir).resolve())]

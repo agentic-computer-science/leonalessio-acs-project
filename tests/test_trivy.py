@@ -96,6 +96,7 @@ def test_scan_fs_runs_without_db_update(tmp_path):
     args = json.loads(args_file.read_text())
     assert args[0] == "fs" and args[-1] == "."
     assert "--skip-db-update" in args and "--skip-java-db-update" in args
+    assert "--skip-version-check" in args and "--disable-telemetry" in args
     assert args[args.index("--cache-dir") + 1] == str((tmp_path / "cache").resolve())
 
 

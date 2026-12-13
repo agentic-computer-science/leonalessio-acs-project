@@ -18,7 +18,7 @@ These choices are fixed for the implementation; if one changes, change it here f
 
 | Area | Decision | Why |
 | --- | --- | --- |
-| CI | GitHub Actions: one reusable workflow in `cve-autofix`, a short caller workflow in each service | One place to change the pipeline |
+| CI | GitHub Actions, run centrally from `cve-autofix`: one workflow loops over the services; the services hold no pipeline workflow | One place for the pipeline, its schedule and its secrets |
 | Build | Gradle with Kotlin DSL, Spring Boot 4.x, Java 21, versions in `gradle/libs.versions.toml` | Most fixes become data-only edits to the catalog |
 | Spring Boot versions | Spring Boot plugin plus `io.spring.dependency-management` (the Initializr default) | Managed versions can be overridden with `extra["tomcat.version"]` |
 | Locking | Dependency locking on, `gradle.lockfile` committed | Trivy reads `*gradle.lockfile`, never `build.gradle.kts` |
@@ -41,7 +41,7 @@ The mock repos are public, so GitHub-hosted runners cost nothing and no self-hos
 
 ## Architecture
 
-Four jobs in one reusable workflow pass files to each other as artifacts, and each job gets only the access its step needs.
+For each service, four jobs pass files to each other as artifacts, and each job gets only the access its step needs. The services run in parallel, all from `cve-autofix`.
 
 ```plain
 run-scan ──► fix ──► verify ──► open-pr
@@ -60,7 +60,7 @@ run-scan's files (findings, baseline, the Trivy DB) go to every later job, and f
 Four repos to start: the central `cve-autofix` repo and three services. The Angular app is a stretch goal (phase 7).
 
 ```plain
-cve-autofix/                         scripts, setup action, reusable workflow
+cve-autofix/                         scripts, setup action, the pipeline workflows
   CLAUDE.md                          conventions for Claude Code (section below)
   docs/PLAN.md                       this plan, exported to Markdown
   autofix/                           Python 3.12 package, standard library only
@@ -80,7 +80,8 @@ cve-autofix/                         scripts, setup action, reusable workflow
     prompts/repair.md                later attempts, with the verify errors
   tests/                             pytest; fixtures are real Trivy JSON
   .github/actions/setup/action.yml   installs Java, Trivy, Claude Code (pinned)
-  .github/workflows/autofix.yml      reusable workflow (on: workflow_call)
+  .github/workflows/autofix.yml      entry point: schedule + workflow_dispatch, one pipeline per service
+  .github/workflows/autofix-service.yml  the four jobs for one service (on: workflow_call)
   .github/workflows/scan-verify.yml  smoke test: pytest, then scan -> verify --all on each service
 
 communication-service/               same shape: payment-service, customer-service
@@ -93,7 +94,6 @@ communication-service/               same shape: payment-service, customer-servi
   src/main/   src/test/
   Dockerfile                         multi-stage, older pinned JRE base image
   .github/workflows/ci.yml           normal build and test on pull_request
-  .github/workflows/cve-autofix.yml  caller: schedule + workflow_dispatch
 ```
 
 ## Data contracts
@@ -262,7 +262,7 @@ Builds `report.md` from `findings.json`, `verify.json`, `image-scan.json` and `r
 
 ## GitHub workflows
 
-`autofix.yml` in `cve-autofix` holds four jobs. Each service's `cve-autofix.yml` only calls it, on a schedule and on `workflow_dispatch`, pinned to a commit SHA.
+The pipeline runs centrally in `cve-autofix`. `autofix.yml` starts on a schedule or on `workflow_dispatch`, checks the requested services against a fixed list, and calls `autofix-service.yml` once per service, in parallel. That workflow holds the four jobs below. The services themselves only have their `ci.yml`.
 
 | Job | Needs | Secrets and access | Does |
 | --- | --- | --- | --- |
@@ -277,20 +277,30 @@ Rules for every job:
 
 - `permissions: contents: read` at the top of the workflow; no job gets more.
 - `actions/checkout` with `persist-credentials: false`. Otherwise the token stays in `.git/config`, where the agent can read it.
-- Every action pinned to a full commit SHA, including the setup action from cve-autofix.
+- Every action pinned to a full commit SHA. The setup action and `autofix-service.yml` are local to cve-autofix, so they always run at the run's own commit.
 - Trivy DB: run-scan saves its DB directory with `actions/cache` under a key containing the run id. Every later job restores that exact key and scans with `--skip-db-update --skip-java-db-update`, so a CVE published mid-run can't appear as "new".
 - Gradle cache: `actions/cache` on `~/.gradle/caches` and `~/.gradle/wrapper`, keyed on the lockfile hash.
 
-Because the repos are public, `cve-autofix.yml` triggers only on `schedule` and `workflow_dispatch`, never on `pull_request`. A pull request from a fork can't start the pipeline or reach its secrets.
+Because the repos are public, `autofix.yml` triggers only on `schedule` and `workflow_dispatch`, never on `pull_request`. A pull request, from a fork or not, can't start the pipeline or reach its secrets.
 
 One-time setup:
 
-1. Create a fine-grained personal access token limited to the mock repos, with Contents and Pull requests set to read and write and a short expiry. Store it as the secret `AUTOFIX_PAT`.
+1. Create a fine-grained personal access token limited to the mock repos, with Contents and Pull requests set to read and write and a short expiry. Store it as the secret `AUTOFIX_PAT` in cve-autofix.
 2. open-pr pushes and runs `gh pr create` with that token. A PR opened with `GITHUB_TOKEN` wouldn't start the service's own `ci.yml`; one opened with the PAT does.
-3. Store `ANTHROPIC_API_KEY` (or a subscription's `CLAUDE_CODE_OAUTH_TOKEN`) as a secret. The caller passes both secrets explicitly, and each is referenced in one job only.
+3. Store `ANTHROPIC_API_KEY` (or a subscription's `CLAUDE_CODE_OAUTH_TOKEN`) as a secret in cve-autofix. `autofix.yml` passes the secrets to `autofix-service.yml` explicitly (no `secrets: inherit`), and there each is referenced in one job only.
 4. Protect `main` in each service: a PR is required and `ci.yml` must pass. The bot never merges.
 
-The setup action (`.github/actions/setup/action.yml`) installs Java 21 with `actions/setup-java`, Python 3.12 with `actions/setup-python`, the pinned Trivy release after checking its SHA-256, and Claude Code at an exact npm version. Docker and the GitHub CLI are already on `ubuntu-latest`.
+The setup action (`.github/actions/setup/action.yml`) installs Java 21 with `actions/setup-java`, Python 3.12 with `actions/setup-python`, the pinned Trivy release (0.76.2) after checking its SHA-256, and Claude Code at an exact npm version (2.1.332, fix job only). Docker and the GitHub CLI are already on `ubuntu-latest`. It also handles the Gradle cache: run-scan restores and saves it, every later job only restores it, so the agent's `~/.gradle` never becomes another run's cache. Trivy runs with `--skip-version-check --disable-telemetry`, so it contacts only the DB registries.
+
+How the workflows work in practice:
+
+- `autofix.yml` inputs: `services` (comma-separated, default `communication-service`), `model`, `max-attempts`, `budget-usd` (per service). A scheduled run fixes the services in `SCHEDULED_SERVICES`; every name must be in `KNOWN_SERVICES`, so a run can't be pointed at another repo. Runs don't overlap (`concurrency`).
+- `autofix-service.yml` inputs: `service`, `branch` (default `main`: what run-scan checks out and the PR targets), `model`, `max-attempts`, `budget-usd`. Its artifacts and Trivy DB cache key carry the service name, since every service's jobs share one run.
+- Every job checks out the service (`<owner>/<service>`) and, separately, cve-autofix at the run's commit, and runs the setup action from that checkout. The services are public, so the run's own token can read them; only pushing needs the PAT.
+- run-scan exports `findings_count` and `base_commit` (from `scan.py --github-output`). fix, verify and open-pr check out exactly `base_commit`.
+- verify and open-pr apply `fix/patches/*.patch` to a fresh checkout with `git am`, so the commits are rebuilt from the patches alone.
+- open-pr pushes `cve-autofix/run-<run id>-<attempt>` with the PAT (`gh auth setup-git`) and opens the PR in the service repo against `branch`. Until `report.py` (phase 6), the PR body is a short table written inline from `verify.json`, `result.json` and `findings.json`.
+- verify runs only when fix wrote a patch, and open-pr only when verify passed.
 
 ## Mock services
 
@@ -360,17 +370,19 @@ Status: the loop was checked on a communication-service clone with real Gradle, 
 
 ### Phase 5 · Setup action and workflows (8–10 Dec)
 
-- The setup action, `autofix.yml` with run-scan, fix, verify and open-pr, the `AUTOFIX_PAT` secret, and the caller workflow in communication-service.
-- Done when: `workflow_dispatch` on communication-service opens a PR, the service's `ci.yml` runs on it, and only the fix job references the API key.
+- The setup action, `autofix.yml` and `autofix-service.yml` with run-scan, fix, verify and open-pr, and the secrets in cve-autofix.
+- Done when: `workflow_dispatch` of `autofix.yml` for communication-service opens a PR there, the service's `ci.yml` runs on it, and only the fix job references the API key.
+
+The `scan-verify` smoke test now gets its tools from the setup action, and runs on PRs that change it.
 
 ### Phase 6 · Image scan and report (11–12 Dec)
 
-- The image step in the verify job (`image_scan.py`), `report.py`, and payment-service as the second service.
+- The image step in the verify job (`image_scan.py`), `report.py`, and payment-service as the second service (added to `SCHEDULED_SERVICES`).
 - Done when: both services get a PR whose report has Fixed, Needs human review (including base-image CVEs) and Checks sections. This is the 13 December milestone.
 
 ### Phase 7 · Remaining services, Angular as a stretch goal (14–20 Dec)
 
-- customer-service (built in phase 1) through the whole pipeline: its level-4 cases.
+- customer-service (built in phase 1) through the whole pipeline (added to `SCHEDULED_SERVICES`): its level-4 cases.
 - Stretch, only if phase 6 landed early: portal-frontend and `npm.py`. Scan `package-lock.json`, fix with `npm install`, `overrides` or `ng update` within the same major, verify with `ng build` and `ng test`.
 
 ### Phase 8 · Evaluation (21 Dec – 4 Jan)

@@ -2,7 +2,8 @@
 # run-scan builds the untouched service and scans it; verify checks the same
 # commit with verify.py --all, using run-scan's files and Trivy DB. On an
 # untouched service verify passes and lists every finding as still-vulnerable.
-# The full four-job pipeline (with fix and open-pr) is phase 5.
+# The full four-job pipeline is autofix.yml. Both get their tools from the
+# setup action, so a PR that changes it runs this smoke test.
 name: scan-verify
 
 on:
@@ -16,13 +17,10 @@ on:
       - "autofix/**"
       - "tests/**"
       - ".github/workflows/scan-verify.yml"
+      - ".github/actions/**"
 
 permissions:
   contents: read
-
-env:
-  TRIVY_VERSION: "0.76.2"
-  TRIVY_SHA256: "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf"  # trivy_0.76.2_Linux-64bit.tar.gz
 
 jobs:
   tests:
@@ -54,27 +52,9 @@ jobs:
           ref: ${{ inputs.ref || 'main' }}
           path: service
           persist-credentials: false
-      - &setup-java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - uses: ./cve-autofix/.github/actions/setup
         with:
-          distribution: temurin
-          java-version: "21"
-      - &setup-gradle
-        uses: gradle/actions/setup-gradle@7296c772c13d12d9871528814b51fb2143c138ef # v6.4.1
-      - &setup-python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-      - &install-trivy
-        name: Install Trivy (pinned, checksum-verified)
-        run: |
-          archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
-          curl -sSfL -o "$RUNNER_TEMP/$archive" \
-            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${archive}"
-          echo "${TRIVY_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --strict
-          mkdir -p "$RUNNER_TEMP/bin"
-          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/bin" trivy
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          gradle-cache: save
       - name: scan.py
         id: scan
         working-directory: cve-autofix
@@ -120,10 +100,7 @@ jobs:
           ref: ${{ steps.base.outputs.sha }}
           path: service
           persist-credentials: false
-      - *setup-java
-      - *setup-gradle
-      - *setup-python
-      - *install-trivy
+      - uses: ./cve-autofix/.github/actions/setup
       - name: Restore run-scan's Trivy DB
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

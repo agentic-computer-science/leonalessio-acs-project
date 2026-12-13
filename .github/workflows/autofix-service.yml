@@ -1,0 +1,301 @@
+# CVE Auto-Fix for one service. autofix.yml calls it once per service; it
+# isn't started on its own.
+#
+#   run-scan ──► fix ──► verify ──► open-pr
+#
+# The service is a repo in the same organization. The scripts and the setup
+# action come from this repo, at the commit the run started from. The jobs
+# pass files as artifacts (scan-, fix-, verify-<service>) and the Trivy DB
+# through actions/cache under this run's id. Only fix gets a Claude
+# credential, and only open-pr gets AUTOFIX_PAT.
+name: autofix-service
+
+on:
+  workflow_call:
+    inputs:
+      service:
+        description: Service repo in this organization, e.g. communication-service
+        type: string
+        required: true
+      branch:
+        description: Service branch to scan, and the branch the pull request targets
+        type: string
+        default: main
+      model:
+        type: string
+        default: claude-opus-5-5
+      max-attempts:
+        description: Agent attempts per finding
+        type: number
+        default: 3
+      budget-usd:
+        description: Stop starting agent sessions once the run has cost this much
+        type: number
+        default: 20
+    secrets:
+      ANTHROPIC_API_KEY:
+        description: Claude API key (this or CLAUDE_CODE_OAUTH_TOKEN)
+        required: false
+      CLAUDE_CODE_OAUTH_TOKEN:
+        description: A Claude subscription token from `claude setup-token`; used when no API key is set
+        required: false
+      AUTOFIX_PAT:
+        description: Fine-grained token for the service repos (Contents and Pull requests read/write)
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  SERVICE: ${{ inputs.service }}
+  SERVICE_REPO: ${{ github.repository_owner }}/${{ inputs.service }}
+  TRIVY_CACHE: ${{ github.workspace }}/trivy-cache  # next to the checkouts, outside both
+
+jobs:
+  run-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      findings_count: ${{ steps.scan.outputs.findings_count }}
+      base_commit: ${{ steps.scan.outputs.base_commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.SERVICE_REPO }}
+          ref: ${{ inputs.branch }}
+          path: service
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: cve-autofix  # this repo, at the commit the run started from
+          persist-credentials: false
+      - uses: ./cve-autofix/.github/actions/setup
+        with:
+          gradle-cache: save
+      - name: scan.py
+        id: scan
+        working-directory: cve-autofix
+        run: >
+          python -m autofix.cli.scan --repo ../service --service "$SERVICE"
+          --out ../scan --trivy-cache-dir "$TRIVY_CACHE" --github-output "$GITHUB_OUTPUT"
+      - name: Save the Trivy DB for the later jobs
+        if: steps.scan.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.TRIVY_CACHE }}
+          key: trivy-db-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.service }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: scan-${{ inputs.service }}
+          path: scan/
+          if-no-files-found: ignore
+
+  fix:
+    needs: run-scan
+    if: needs.run-scan.outputs.findings_count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    outputs:
+      patches: ${{ steps.patches.outputs.count }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: scan-${{ inputs.service }}
+          path: scan
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.SERVICE_REPO }}
+          ref: ${{ needs.run-scan.outputs.base_commit }}
+          path: service
+          persist-credentials: false  # the agent must not find a token in .git/config
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: cve-autofix  # this repo, at the commit the run started from
+          persist-credentials: false
+      - uses: ./cve-autofix/.github/actions/setup
+        with:
+          claude: "true"
+      - name: Restore run-scan's Trivy DB
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.TRIVY_CACHE }}
+          key: trivy-db-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.service }}
+          fail-on-cache-miss: true
+      - name: orchestrator.py
+        working-directory: cve-autofix
+        env:
+          # The only step that sees a Claude credential. agent.py passes just
+          # the one in use on to the session.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          MODEL: ${{ inputs.model }}
+          MAX_ATTEMPTS: ${{ inputs.max-attempts }}
+          BUDGET_USD: ${{ inputs.budget-usd }}
+        run: >
+          python -m autofix.cli.orchestrator --repo ../service --scan-dir ../scan --out ../fix
+          --model "$MODEL" --max-attempts "$MAX_ATTEMPTS" --budget-usd "$BUDGET_USD"
+          --trivy-cache-dir "$TRIVY_CACHE"
+      - name: Count patches
+        id: patches
+        if: always()
+        run: echo "count=$(find fix/patches -name '*.patch' 2>/dev/null | wc -l)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: fix-${{ inputs.service }}
+          path: fix/
+          if-no-files-found: ignore
+
+  verify:
+    needs: [run-scan, fix]
+    if: needs.fix.outputs.patches != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: scan-${{ inputs.service }}
+          path: scan
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fix-${{ inputs.service }}
+          path: fix
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.SERVICE_REPO }}
+          ref: ${{ needs.run-scan.outputs.base_commit }}
+          path: service
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: cve-autofix  # this repo, at the commit the run started from
+          persist-credentials: false
+      - uses: ./cve-autofix/.github/actions/setup
+      - name: Restore run-scan's Trivy DB
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.TRIVY_CACHE }}
+          key: trivy-db-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.service }}
+          fail-on-cache-miss: true
+      - &apply-patches
+        name: Apply the fix job's patches to a fresh checkout
+        run: >
+          git -C service -c user.name=cve-autofix -c user.email=cve-autofix@users.noreply.github.com
+          am --committer-date-is-author-date "$GITHUB_WORKSPACE"/fix/patches/*.patch
+      - name: verify.py --all
+        working-directory: cve-autofix
+        env:
+          BASE: ${{ needs.run-scan.outputs.base_commit }}
+        run: >
+          python -m autofix.cli.verify --repo ../service --base "$BASE" --scan-dir ../scan --all
+          --out ../verify --trivy-cache-dir "$TRIVY_CACHE"
+      - name: Summary
+        if: always()
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, pathlib
+          p = pathlib.Path("verify/verify.json")
+          if not p.exists():
+              print("verify.json was not written (tool error); see the log."); raise SystemExit
+          v = json.loads(p.read_text())
+          print(f"### ${{ inputs.service }}: verify --all {'passed' if v['passed'] else 'failed'}\n")
+          print("| Check | Result |\n| --- | --- |")
+          for c in v["checks"]:
+              print(f"| {c['name']} | {c['passed']} {c.get('reason') or ''} |")
+          print("\n| Finding | Status |\n| --- | --- |")
+          for f in v["findings"]:
+              print(f"| {f['id']} | {f['status']} |")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: verify-${{ inputs.service }}
+          path: verify/
+          if-no-files-found: ignore
+
+  open-pr:
+    needs: [run-scan, fix, verify]
+    if: needs.fix.outputs.patches != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: scan-${{ inputs.service }}
+          path: scan
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fix-${{ inputs.service }}
+          path: fix
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verify-${{ inputs.service }}
+          path: verify
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.SERVICE_REPO }}
+          ref: ${{ needs.run-scan.outputs.base_commit }}
+          path: service
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: cve-autofix  # this repo, at the commit the run started from
+          persist-credentials: false
+      - uses: ./cve-autofix/.github/actions/setup
+        with:
+          java: "false"
+          trivy: "false"
+      - *apply-patches
+      - name: Write the PR body
+        # Phase 6 replaces this with report.py. Statuses come from verify.json.
+        run: |
+          mkdir -p pr
+          python3 - <<'PY' > pr/report.md
+          import json, pathlib
+          load = lambda p: json.loads(pathlib.Path(p).read_text())
+          findings = {f["id"]: f for f in load("scan/findings.json")["findings"]}
+          verify = load("verify/verify.json")
+          result = load("fix/result.json")
+          fixes = {r["id"]: r for r in result["findings"]}
+          status = {s["id"]: s for s in verify["findings"]}
+          fixed = [i for i, s in status.items() if s["status"] == "fixed"]
+          rest = [i for i in findings if i not in fixed]
+          print("CVE Auto-Fix bumped these dependencies. Every fix passed verify.py: "
+                "allowed files only, build and tests at least as many as before, and a re-scan.\n")
+          print("## Fixed\n\n| Package | From | To | CVEs | Commit |\n| --- | --- | --- | --- | --- |")
+          for i in fixed:
+              f, r = findings[i], fixes.get(i, {})
+              to = r.get("fixed_version") or ("fixed by an earlier bump" if r.get("status") == "fixed-by-earlier" else "")
+              cves = ", ".join(c["id"] for c in f["cves"])
+              print(f"| `{f['package']}` | {f['installed_version']} | {to} | {cves} | {(r.get('commit') or '')[:7]} |")
+          print("\n## Needs human review\n")
+          if not rest:
+              print("Nothing.")
+          for i in rest:
+              f, r = findings[i], fixes.get(i, {})
+              why = r.get("reason") or r.get("status") or "not attempted"
+              print(f"- `{f['package']}` {f['installed_version']}: {why}")
+          flags = sorted({fl for c in verify["checks"] for fl in (c.get("flags") or [])})
+          if flags:
+              print(f"\nFlags: {', '.join(flags)}")
+          sessions = [s for r in result["findings"] for s in r["sessions"]]
+          cost = sum(s["cost_usd"] for s in sessions)
+          note = " (estimated: subscription)" if result.get("auth") == "subscription" else ""
+          print(f"\n## Run\n\nModel `{result['model']}`, {len(sessions)} agent session(s), ${cost:.2f}{note}.")
+          PY
+          cat pr/report.md
+      - name: Push the branch and open the PR
+        env:
+          GH_TOKEN: ${{ secrets.AUTOFIX_PAT }}
+          BASE_BRANCH: ${{ inputs.branch }}
+          BRANCH: cve-autofix/run-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::AUTOFIX_PAT is not set; the fixes are in the fix artifact"; exit 1
+          fi
+          gh auth setup-git
+          git -C service push origin "HEAD:refs/heads/$BRANCH"
+          gh pr create --repo "$SERVICE_REPO" --base "$BASE_BRANCH" --head "$BRANCH" \
+            --title "CVE Auto-Fix: ${{ needs.fix.outputs.patches }} dependency fix(es)" \
+            --body-file pr/report.md

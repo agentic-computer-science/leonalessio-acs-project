@@ -1,0 +1,86 @@
+# CVE Auto-Fix: the central entry point. Runs the pipeline in
+# autofix-service.yml once for each service, in parallel. Each service gets
+# its own PR in its own repo, opened with AUTOFIX_PAT so its ci.yml runs.
+#
+# Secrets (in this repo, or organization secrets shared with it):
+#   ANTHROPIC_API_KEY, or CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token`
+#   AUTOFIX_PAT: fine-grained token for the service repos,
+#                Contents and Pull requests read/write
+#
+# Only schedule and workflow_dispatch: a pull request (from a fork or not)
+# can't start this workflow or reach its secrets.
+name: autofix
+
+on:
+  schedule:
+    - cron: "43 2 * * 1"  # Mondays 02:43 UTC
+  workflow_dispatch:
+    inputs:
+      services:
+        description: Services to fix, comma-separated
+        default: communication-service
+      model:
+        description: Claude model
+        default: claude-opus-5-5
+      max-attempts:
+        description: Agent attempts per finding
+        default: "3"
+      budget-usd:
+        description: Budget per service, in USD
+        default: "20"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: autofix
+  cancel-in-progress: false
+
+env:
+  # What a scheduled run fixes. Phase 6 adds payment-service, phase 7 customer-service.
+  SCHEDULED_SERVICES: communication-service
+  # The only repos a run may touch (AUTOFIX_PAT should be limited to them too).
+  KNOWN_SERVICES: communication-service payment-service customer-service
+
+jobs:
+  services:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - name: Check the requested services
+        id: list
+        env:
+          REQUESTED: ${{ inputs.services }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          known = os.environ["KNOWN_SERVICES"].split()
+          requested = os.environ.get("REQUESTED") or os.environ["SCHEDULED_SERVICES"]
+          services = list(dict.fromkeys(s.strip() for s in requested.split(",") if s.strip()))
+          unknown = [s for s in services if s not in known]
+          if unknown or not services:
+              print(f"::error::unknown service(s): {', '.join(unknown) or '(none given)'}; known: {', '.join(known)}")
+              raise SystemExit(1)
+          print(f"services: {', '.join(services)}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"list={json.dumps(services)}\n")
+          PY
+
+  pipeline:
+    needs: services
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.services.outputs.list) }}
+    uses: ./.github/workflows/autofix-service.yml
+    with:
+      service: ${{ matrix.service }}
+      model: ${{ inputs.model || 'claude-opus-5-5' }}
+      max-attempts: ${{ fromJSON(inputs.max-attempts || '3') }}
+      budget-usd: ${{ fromJSON(inputs.budget-usd || '20') }}
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      AUTOFIX_PAT: ${{ secrets.AUTOFIX_PAT }}

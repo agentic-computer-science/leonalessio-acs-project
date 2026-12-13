@@ -13,6 +13,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from string import Template
+from typing import Literal
 
 from autofix.proc import ToolError, log, run
 
@@ -27,14 +28,23 @@ PROMPTS = Path(__file__).parent / "prompts"
 TOOLS = "Read,Glob,Grep,Edit,Write,Bash"
 ALLOWED_TOOLS = ["Read", "Glob", "Grep", "Edit", "Write", "Bash(./gradlew:*)"]
 
-# The only variables the session inherits. Everything else, CI variables and
-# other secrets included, is left out. ANTHROPIC_API_KEY is the one secret.
+# The only variables the session inherits, plus the one credential below.
+# Everything else, CI variables and other secrets included, is left out.
 ENV_PASSTHROUGH = (
     "PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR", "JAVA_HOME", "GRADLE_USER_HOME",
     "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NO_PROXY", "no_proxy",
     "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "JAVA_TOOL_OPTIONS",
-    "ANTHROPIC_API_KEY",
 )
+
+# How the session authenticates. An API key wins when both are set: its
+# reported cost is what is billed. With a subscription token (from
+# `claude setup-token`) the reported cost is only an estimate, and the
+# subscription's usage limits apply.
+Auth = Literal["api-key", "subscription"]
+CREDENTIALS: dict[str, str] = {
+    "api-key": "ANTHROPIC_API_KEY",
+    "subscription": "CLAUDE_CODE_OAUTH_TOKEN",
+}
 ENV_FIXED = {
     "DISABLE_AUTOUPDATER": "1",
     "DISABLE_TELEMETRY": "1",
@@ -56,19 +66,38 @@ class AgentRun:
     message: str  # the agent's last message, for the log
 
 
-def session_env(environ: dict[str, str] | None = None) -> dict[str, str]:
+def auth_mode(environ: dict[str, str] | None = None) -> Auth:
+    """Which credential is set: ANTHROPIC_API_KEY first, then CLAUDE_CODE_OAUTH_TOKEN."""
+    source = os.environ if environ is None else environ
+    for mode, variable in CREDENTIALS.items():
+        if source.get(variable):
+            return mode  # type: ignore[return-value]
+    raise ToolError("set ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`)")
+
+
+def session_env(auth: Auth, environ: dict[str, str] | None = None) -> dict[str, str]:
+    """The allow-listed variables plus the one credential `auth` names."""
     source = os.environ if environ is None else environ
     env = {k: source[k] for k in ENV_PASSTHROUGH if k in source}
+    variable = CREDENTIALS[auth]
+    if not source.get(variable):
+        raise ToolError(f"{variable} is not set")
+    env[variable] = source[variable]
     env.update(ENV_FIXED)
     return env
 
 
 def command(
     *, claude: str, model: str, max_turns: int, budget_usd: float | None, resume: str | None,
+    auth: Auth = "api-key",
 ) -> list[str]:
+    # Both modes start without hooks, plugins, CLAUDE.md files or user settings.
+    # --bare reads only ANTHROPIC_API_KEY, so a subscription token needs
+    # --safe-mode, which turns off the same customizations but keeps normal auth.
+    isolation = "--bare" if auth == "api-key" else "--safe-mode"
     args = [
         claude, "-p",
-        "--bare",  # no hooks, plugins, CLAUDE.md discovery or keychain; API key auth only
+        isolation,
         "--strict-mcp-config",
         "--model", model,
         "--max-turns", str(max_turns),
@@ -108,11 +137,14 @@ def run_session(
     budget_usd: float | None = None,
     resume: str | None = None,
     claude: str = "claude",
+    auth: Auth = "api-key",
 ) -> AgentRun:
     """Run one session (or resume one) with the prompt on stdin."""
-    args = command(claude=claude, model=model, max_turns=max_turns, budget_usd=budget_usd, resume=resume)
+    args = command(claude=claude, model=model, max_turns=max_turns, budget_usd=budget_usd, resume=resume,
+                   auth=auth)
+    env = session_env(auth)
     started = time.monotonic()
-    completed = run(args, cwd=repo, timeout=timeout, input=prompt, env=session_env(), merge_stderr=False)
+    completed = run(args, cwd=repo, timeout=timeout, input=prompt, env=env, merge_stderr=False)
     seconds = round(time.monotonic() - started, 1)
     try:
         data = parse_result(completed.output)

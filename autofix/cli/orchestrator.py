@@ -10,7 +10,8 @@ last attempt the finding is reverted. Writes <out>/patches/*.patch,
 <out>/result.json, and every attempt's verify.json under <out>/attempts/.
 
 The checkout must be clean and at the scan's base commit, and --out must be
-outside it. Exit codes: 0 the loop ran (see result.json for each finding),
+outside it. The agent authenticates with ANTHROPIC_API_KEY or, if that isn't
+set, a subscription's CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`). Exit codes: 0 the loop ran (see result.json for each finding),
 2 tool error.
 """
 
@@ -101,6 +102,7 @@ class Loop:
     args: argparse.Namespace
     findings: Findings
     base: str
+    auth: agent.Auth
     spent_usd: float = 0.0
     results: list[FindingResult] = field(default_factory=list)
 
@@ -141,7 +143,7 @@ class Loop:
                 session = agent.run_session(
                     prompt, repo=self.args.repo, model=self.args.model, max_turns=self.args.max_turns,
                     timeout=self.args.session_timeout, budget_usd=remaining, resume=session_id,
-                    claude=self.args.claude,
+                    claude=self.args.claude, auth=self.auth,
                 )
             except ToolError as e:
                 if self.retry(result, snapshot, f"agent: {e}", retried):
@@ -257,11 +259,14 @@ def main(argv: list[str] | None = None) -> int:
             raise ToolError(f"{args.repo} has uncommitted changes")
         if args.only and (unknown := set(args.only) - {f.id for f in findings.findings}):
             raise ToolError(f"--only: not in findings.json: {', '.join(sorted(unknown))}")
+        auth = agent.auth_mode()
     except (ToolError, ContractError) as e:
         log(f"orchestrator: tool error: {e}")
         return ExitCode.TOOL_ERROR
 
-    loop = Loop(args=args, findings=findings, base=base)
+    log(f"orchestrator: model {args.model}, auth {auth}"
+        + (" (costs are Claude Code's estimates; usage limits apply)" if auth == "subscription" else ""))
+    loop = Loop(args=args, findings=findings, base=base, auth=auth)
     code = ExitCode.PASSED
     try:
         loop.run()
@@ -274,7 +279,7 @@ def main(argv: list[str] | None = None) -> int:
         except ToolError as e:
             log(f"orchestrator: format-patch failed: {e}")
             patches, code = [], ExitCode.TOOL_ERROR
-        save(FixResult(model=args.model, findings=loop.results), args.out / "result.json")
+        save(FixResult(model=args.model, auth=auth, findings=loop.results), args.out / "result.json")
 
     counts: dict[str, int] = {}
     for r in loop.results:

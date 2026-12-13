@@ -1,5 +1,6 @@
 {
   "model": "claude-opus-5-5",
+  "auth": "api-key",
   "findings": [
     {
       "id": "gradle:org.apache.commons:commons-text",

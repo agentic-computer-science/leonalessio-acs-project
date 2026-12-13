@@ -183,6 +183,9 @@ class FindingResult:
 @dataclass
 class FixResult:
     model: str
+    # api-key: cost_usd is what was billed; subscription: cost_usd is
+    # Claude Code's estimate, and the subscription's usage limits applied
+    auth: Literal["api-key", "subscription"]
     findings: list[FindingResult]
 
 

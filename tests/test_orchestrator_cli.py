@@ -93,6 +93,13 @@ def _junit(passed, failed=0):
     return junit(passed, failed)
 
 
+@pytest.fixture(autouse=True)
+def api_key(monkeypatch):
+    """Every test starts with an API key and no subscription token."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
+    monkeypatch.delenv("CLAUDE_CODE_OAUTH_TOKEN", raising=False)
+
+
 @pytest.fixture
 def run(tmp_path):
     return Run(tmp_path)
@@ -264,3 +271,28 @@ def test_prompts_have_no_unfilled_placeholders():
     repair = agent.render("repair", package="p", attempt="2", max_attempts="3", failed_check="rescan",
                           reason="r", details="", fixed_versions="`2`", allowed_files="x")
     assert "$" not in fix and "$" not in repair
+
+
+def test_subscription_token_when_no_api_key(run, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY")
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "oauth-test")
+    code, result = run.play(run.bump_text(), extra=["--only", TEXT])
+    assert code == 0 and result.auth == "subscription"
+    (call,) = run.calls_made()
+    assert "--safe-mode" in call["argv"] and "--bare" not in call["argv"]
+    assert "CLAUDE_CODE_OAUTH_TOKEN" in call["env"] and "ANTHROPIC_API_KEY" not in call["env"]
+
+
+def test_api_key_wins_and_the_token_is_not_passed_on(run, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "oauth-test")
+    code, result = run.play(run.bump_text(), extra=["--only", TEXT])
+    assert code == 0 and result.auth == "api-key"
+    (call,) = run.calls_made()
+    assert "--bare" in call["argv"] and "--safe-mode" not in call["argv"]
+    assert "ANTHROPIC_API_KEY" in call["env"] and "CLAUDE_CODE_OAUTH_TOKEN" not in call["env"]
+
+
+def test_no_credential_is_a_tool_error(run, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY")
+    code, result = run.play(run.bump_text(), extra=["--only", TEXT])
+    assert code == 2 and result is None and run.calls_made() == []

@@ -113,6 +113,13 @@ jobs:
         with:
           path: cve-autofix  # this repo, at the commit the run started from
           persist-credentials: false
+          # Only the code this job runs. The plan, README, tests and fixtures
+          # list the planted CVEs and expected outcomes, so they stay off the
+          # runner the agent works on.
+          sparse-checkout: |
+            /autofix/
+            /.github/actions/
+          sparse-checkout-cone-mode: false
       - uses: ./cve-autofix/.github/actions/setup
         with:
           claude: "true"

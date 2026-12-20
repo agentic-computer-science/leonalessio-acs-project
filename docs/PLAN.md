@@ -304,7 +304,7 @@ How the workflows work in practice:
 
 ## Mock services
 
-Three Spring Boot services in the `agentic-computer-science` organization carry deliberately old dependencies, from easy to impossible; the Angular app is a stretch goal (phase 7). Each expected outcome is written down before the first run, in this table, so the evaluation can compare against it. The services themselves carry no hints: the agent reads the repo it fixes, so their READMEs don't list the planted vulnerabilities or expected outcomes, and no comment marks a planted version.
+Three Spring Boot services in the `agentic-computer-science` organization carry deliberately old dependencies, from easy to impossible; the Angular app is a stretch goal (phase 7). Each expected outcome is written down before the first run, in this table, so the evaluation can compare against it. The services themselves carry no hints: the agent reads the repo it fixes, so their READMEs don't list the planted vulnerabilities or expected outcomes, and no comment marks a planted version. For the same reason the fix job checks out only `autofix/` and `.github/actions/` of this repo (a sparse checkout): this plan, the README and the test fixtures never reach the runner the agent works on.
 
 | Service | Planted dependency | Level | Expected outcome |
 | --- | --- | --- | --- |

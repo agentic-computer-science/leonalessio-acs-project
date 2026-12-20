@@ -4,7 +4,8 @@ The same rules as Claude Code: the agent may read, search and edit files, and
 run `./gradlew`; every other tool, shell command and path outside the
 checkout is denied. `opencode run` never asks: what a rule doesn't allow is
 rejected. The model comes from Ollama's OpenAI-compatible API at
-<ollama-url>/v1; OLLAMA_API_KEY, if set, is sent as a bearer token.
+<ollama-url>/v1; OLLAMA_API_KEY, if set, is sent in the X-API-Key header
+(what dingo expects), and no Authorization header is sent.
 """
 
 from __future__ import annotations
@@ -47,9 +48,10 @@ def auth_mode(environ: dict[str, str] | None = None) -> Literal["api-key", "none
 
 def config(*, model: str, ollama_url: str, max_turns: int, token: bool) -> dict:
     """The whole OpenCode config, passed in OPENCODE_CONFIG_CONTENT."""
-    options: dict[str, str] = {"baseURL": ollama_url.rstrip("/") + "/v1"}
+    options: dict[str, object] = {"baseURL": ollama_url.rstrip("/") + "/v1"}
     if token:
-        options["apiKey"] = "{env:" + TOKEN + "}"
+        # Not apiKey: that would go out as `Authorization: Bearer`.
+        options["headers"] = {"X-API-Key": "{env:" + TOKEN + "}"}
     return {
         "model": f"{PROVIDER}/{model}",
         "small_model": f"{PROVIDER}/{model}",

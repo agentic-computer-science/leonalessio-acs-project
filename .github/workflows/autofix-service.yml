@@ -48,7 +48,7 @@ on:
         description: A Claude subscription token from `claude setup-token`; used when no API key is set
         required: false
       OLLAMA_API_KEY:
-        description: Bearer token for the Ollama server (opencode)
+        description: Key for the Ollama server, sent as the X-API-Key header (opencode)
         required: false
       AUTOFIX_PAT:
         description: Fine-grained token for the service repos (Contents and Pull requests read/write)

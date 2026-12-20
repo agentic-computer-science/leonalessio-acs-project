@@ -339,7 +339,7 @@ def test_opencode_fix_command_and_environment(run, monkeypatch):
     assert "ANTHROPIC_API_KEY" not in call["env"] and "GITHUB_TOKEN" not in call["env"]
     config = json.loads(call["config"])
     options = config["provider"]["ollama"]["options"]
-    assert options == {"baseURL": f"{OLLAMA}/v1", "apiKey": "{env:OLLAMA_API_KEY}"}
+    assert options == {"baseURL": f"{OLLAMA}/v1", "headers": {"X-API-Key": "{env:OLLAMA_API_KEY}"}}
     assert list(config["permission"])[0] == "*" and config["permission"]["*"] == "deny"
     assert config["permission"]["bash"] == {"*": "deny", "./gradlew": "allow", "./gradlew *": "allow"}
     assert config["agent"]["build"]["steps"] == 7 and config["share"] == "disabled"
@@ -364,7 +364,7 @@ def test_opencode_without_a_token_and_unreachable_ollama(run):
     assert (text.status, text.attempts) == ("error", 0)
     assert text.reason == "agent: opencode exited with 1: Cannot connect to API: ECONNREFUSED"
     config = json.loads(run.calls_made()[0]["config"])
-    assert "apiKey" not in config["provider"]["ollama"]["options"]
+    assert config["provider"]["ollama"]["options"] == {"baseURL": f"{OLLAMA}/v1"}
     assert run.clean()
 
 

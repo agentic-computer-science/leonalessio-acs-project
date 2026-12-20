@@ -5,10 +5,11 @@
 # Secrets (in this repo, or organization secrets shared with it):
 #   ANTHROPIC_API_KEY, or CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token`
 #                (harness claude-code)
-#   OLLAMA_API_KEY: bearer token for the Ollama server (harness opencode)
+#   OLLAMA_API_KEY: key for the Ollama server, sent as the X-API-Key header
+#                (harness opencode)
 #   AUTOFIX_PAT: fine-grained token for the service repos,
 #                Contents and Pull requests read/write
-# Variable: OLLAMA_URL, the Ollama server for opencode, e.g. https://host:11434
+# Variable: OLLAMA_URL, the Ollama server for opencode, e.g. https://dingo.fri.uni-lj.si
 #
 # Only schedule and workflow_dispatch: a pull request (from a fork or not)
 # can't start this workflow or reach its secrets.

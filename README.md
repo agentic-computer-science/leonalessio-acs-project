@@ -12,7 +12,8 @@ the **model**:
 - `claude-code` with a Claude model. Needs the secret `ANTHROPIC_API_KEY` or
   `CLAUDE_CODE_OAUTH_TOKEN`.
 - `opencode` with an Ollama model. Needs the variable `OLLAMA_URL` (the
-  Ollama server) and, if it wants a token, the secret `OLLAMA_API_KEY`.
+  Ollama server, e.g. `https://dingo.fri.uni-lj.si`) and, if it wants a key,
+  the secret `OLLAMA_API_KEY`, sent as the `X-API-Key` header.
 
 ## Run it locally with Ollama
 

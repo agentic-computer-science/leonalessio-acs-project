@@ -4,8 +4,11 @@
 #
 # Secrets (in this repo, or organization secrets shared with it):
 #   ANTHROPIC_API_KEY, or CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token`
+#                (harness claude-code)
+#   OLLAMA_API_KEY: bearer token for the Ollama server (harness opencode)
 #   AUTOFIX_PAT: fine-grained token for the service repos,
 #                Contents and Pull requests read/write
+# Variable: OLLAMA_URL, the Ollama server for opencode, e.g. https://host:11434
 #
 # Only schedule and workflow_dispatch: a pull request (from a fork or not)
 # can't start this workflow or reach its secrets.
@@ -19,8 +22,21 @@ on:
       services:
         description: Services to fix, comma-separated
         default: communication-service
+      harness:
+        description: Agent harness (claude-code runs Claude models, opencode runs Ollama models)
+        type: choice
+        options: [claude-code, opencode]
+        default: claude-code
       model:
-        description: Claude model
+        description: Model (Claude models need claude-code, the others opencode)
+        type: choice
+        options:
+          - claude-opus-5-5
+          - claude-sonnet-5-5
+          - claude-haiku-5-5
+          - claude-fable-5-2
+          - qwen3.5:4b
+          - gemma4:e2b
         default: claude-opus-5-5
       max-attempts:
         description: Agent attempts per finding
@@ -48,14 +64,29 @@ jobs:
     timeout-minutes: 5
     outputs:
       list: ${{ steps.list.outputs.list }}
+      harness: ${{ steps.list.outputs.harness }}
+      model: ${{ steps.list.outputs.model }}
     steps:
-      - name: Check the requested services
+      - name: Check the services, harness and model
         id: list
         env:
           REQUESTED: ${{ inputs.services }}
+          HARNESS: ${{ inputs.harness || 'claude-code' }}
+          MODEL: ${{ inputs.model || 'claude-opus-5-5' }}
+          OLLAMA_URL: ${{ vars.OLLAMA_URL }}
         run: |
           python3 - <<'PY'
           import json, os
+          harness, model = os.environ["HARNESS"], os.environ["MODEL"]
+          if harness == "claude-code" and not model.startswith("claude-"):
+              print(f"::error::{model} is an Ollama model: pick harness opencode, or a Claude model")
+              raise SystemExit(1)
+          if harness == "opencode" and model.startswith("claude-"):
+              print(f"::error::{model} runs on claude-code only: pick an Ollama model for opencode")
+              raise SystemExit(1)
+          if harness == "opencode" and not os.environ.get("OLLAMA_URL"):
+              print("::error::harness opencode needs the repository variable OLLAMA_URL")
+              raise SystemExit(1)
           known = os.environ["KNOWN_SERVICES"].split()
           requested = os.environ.get("REQUESTED") or os.environ["SCHEDULED_SERVICES"]
           services = list(dict.fromkeys(s.strip() for s in requested.split(",") if s.strip()))
@@ -63,9 +94,9 @@ jobs:
           if unknown or not services:
               print(f"::error::unknown service(s): {', '.join(unknown) or '(none given)'}; known: {', '.join(known)}")
               raise SystemExit(1)
-          print(f"services: {', '.join(services)}")
+          print(f"services: {', '.join(services)}; {harness}, {model}")
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-              out.write(f"list={json.dumps(services)}\n")
+              out.write(f"list={json.dumps(services)}\nharness={harness}\nmodel={model}\n")
           PY
 
   pipeline:
@@ -77,10 +108,13 @@ jobs:
     uses: ./.github/workflows/autofix-service.yml
     with:
       service: ${{ matrix.service }}
-      model: ${{ inputs.model || 'claude-opus-5-5' }}
+      harness: ${{ needs.services.outputs.harness }}
+      model: ${{ needs.services.outputs.model }}
+      ollama-url: ${{ needs.services.outputs.harness == 'opencode' && vars.OLLAMA_URL || '' }}
       max-attempts: ${{ fromJSON(inputs.max-attempts || '3') }}
       budget-usd: ${{ fromJSON(inputs.budget-usd || '20') }}
     secrets:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
       AUTOFIX_PAT: ${{ secrets.AUTOFIX_PAT }}

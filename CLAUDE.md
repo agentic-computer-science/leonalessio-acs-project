@@ -16,8 +16,8 @@ Full plan: docs/PLAN.md. Work on one phase at a time.
 - Never print secrets or the environment.
 - No container images of our own: jobs run on ubuntu-latest and get their
   tools from .github/actions/setup.
-- Pin versions: actions by commit SHA, Trivy (with checksum) and Claude Code
-  by exact version.
+- Pin versions: actions by commit SHA, Trivy (with checksum), Claude Code
+  and OpenCode by exact version.
 
 ## Commands
 - Tests: python -m pytest
@@ -27,7 +27,8 @@ Full plan: docs/PLAN.md. Work on one phase at a time.
 
 ## Never
 - Use aquasecurity/trivy-action.
-- Give the fix job any secret other than its one Claude credential
-  (ANTHROPIC_API_KEY, or a subscription's CLAUDE_CODE_OAUTH_TOKEN).
+- Give the fix job any secret other than the one credential of the chosen
+  harness (ANTHROPIC_API_KEY or a subscription's CLAUDE_CODE_OAUTH_TOKEN for
+  Claude Code, OLLAMA_API_KEY for OpenCode).
 - Let actions/checkout persist credentials.
 - Edit a service's tests, Gradle wrapper or workflows from the pipeline.

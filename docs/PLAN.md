@@ -26,7 +26,7 @@ These choices are fixed for the implementation; if one changes, change it here f
 | Final check | Build the image once and run `trivy image`; OS-package CVEs go to the report as needs human review | Confirms what actually ships |
 | Unit of work | One finding = one package with all its CVEs | One version bump per session |
 | Control | Python code runs the loop; the agent only edits files | Results come from checks, not from the model |
-| Agent | Claude Code headless (`claude -p`), Opus 5.5 first; the model is a parameter | Smaller models in sprint 2 |
+| Agent | Claude Code headless (`claude -p`), Opus 5.5 first; harness and model are parameters: OpenCode (`opencode run`) runs Ollama models | Smaller and open models in sprint 2 |
 | Success | Decided only by `verify.py`, after every attempt and again on a fresh checkout | A fix rate the model can't influence |
 | Attempts | At most 3 per finding, then revert and mark needs human review | Bounded cost |
 | Output | One PR per service per run, one commit per fixed finding | The commit history documents the run |
@@ -162,7 +162,7 @@ Jobs talk to each other only through these files, passed as artifacts. Define th
 The other files need only these fields:
 
 - `baseline.json`: `base_commit`, `build_ok`, `tests` (total, failed, skipped), `gradle_version`, `java_version`.
-- `result.json`: `model`, `auth` (`api-key` or `subscription`, which says whether costs are billed or estimated), and per finding `id`, `status` (`fixed`, `fixed-by-earlier`, `reverted`, `no-fix`, `skipped` when the run budget was spent first, `error` after a repeated tool error), `attempts`, `sessions`, `last_failed_check`, `fixed_version` and `commit` (fixed only), and a one-line `reason` for reverted, skipped and error. Each entry in `sessions` is one `claude -p` run: session id, attempt, turns, cost in USD, seconds, `stop_reason` (claude's result subtype, such as `success` or `error_max_turns`) and `verified` (verify.py's verdict on that attempt), so false successes can be counted.
+- `result.json`: `harness` (`claude-code` or `opencode`), `model`, `auth` (`api-key`, `subscription`, which says whether Claude costs are billed or estimated, or `none` for an Ollama without a token), and per finding `id`, `status` (`fixed`, `fixed-by-earlier`, `reverted`, `no-fix`, `skipped` when the run budget was spent first, `error` after a repeated tool error), `attempts`, `sessions`, `last_failed_check`, `fixed_version` and `commit` (fixed only), and a one-line `reason` for reverted, skipped and error. Each entry in `sessions` is one agent run: session id, attempt, turns, cost in USD, seconds, `stop_reason` (claude's result subtype, such as `success` or `error_max_turns`; for OpenCode `success`, `max_steps` or `error`) and `verified` (verify.py's verdict on that attempt), so false successes can be counted.
 - `image-scan.json`: image digest, base image, `os_findings` (fixable only), `library_findings`, `mismatches` (library CVEs in the image that the lockfile scan didn't show).
 
 Every script uses the same exit codes: 0 = passed, 1 = a check failed, 2 = tool error (timeout, missing tool, bad input). The orchestrator doesn't count exit code 2 as an attempt; it retries once, then records the finding as an error.
@@ -205,7 +205,9 @@ With `--all`, every check runs. A failed diff scope, build or test check fails t
 
 ### orchestrator.py (fix job)
 
-`python -m autofix.cli.orchestrator --repo <service> --scan-dir scan/ --out fix/ [--model claude-opus-5-5] [--max-attempts 3] [--max-turns 40] [--session-timeout 900] [--budget-usd 20] [--only <id>]... [--claude <path>] [--trivy <path>] [--trivy-cache-dir <dir>]`
+`python -m autofix.cli.orchestrator --repo <service> --scan-dir scan/ --out fix/ [--harness claude-code|opencode] [--model claude-opus-5-5] [--ollama-url <url>] [--max-attempts 3] [--max-turns 40] [--session-timeout 900] [--budget-usd 20] [--only <id>]... [--claude <path>] [--opencode <path>] [--trivy <path>] [--trivy-cache-dir <dir>]`
+
+`--harness opencode` needs an Ollama model and `--ollama-url`; a Claude model needs `claude-code`. Anything else is exit 2.
 
 The checkout must be clean and at the scan's base commit, and `--out` and `--scan-dir` must be outside it (otherwise they count as changes). `--only` limits the run to some findings, for local runs. Exit 0 means the loop ran, whatever each finding's status; exit 2 is a tool error. Every attempt's `verify.json` is kept under `fix/attempts/`.
 
@@ -230,6 +232,7 @@ verify.py runs as its own process, and its `verify.json` is the only verdict the
 - Environment: a short allow-list (PATH, HOME, JAVA_HOME, proxy and CA variables) plus the one credential in use; nothing else secret, and no CI variables. The checkout has no stored credentials.
 - Run budget: stop starting sessions once the run's total cost passes a limit (an input, default $20); each session also gets the remaining budget as its own `--max-budget-usd`.
 - The prompts are `autofix/prompts/fix.md` and `repair.md`, filled with `string.Template`.
+- OpenCode (`autofix/opencode.py`, `opencode-ai` 1.19.6) is the second harness, for Ollama models: `opencode run --format json --model ollama/<model> --title cve-autofix`, the prompt on stdin, `--session <id>` for repairs. Its whole config goes in `OPENCODE_CONFIG_CONTENT`: an `ollama` provider at `<url>/v1` (OpenAI-compatible) with `OLLAMA_API_KEY` as the bearer token when set, `steps` as the turn cap, sharing off, and permissions that deny everything (`"*": "deny"` first) except read, glob, grep, edit and `./gradlew`. `opencode run` rejects whatever would ask, so paths outside the checkout are denied too. The session gets the same allow-list plus `OLLAMA_API_KEY` only. Turns are its `step_finish` events, and an error before the first step (Ollama unreachable, a bad token) is a tool error. Ollama reports no cost, so the USD budget doesn't bound these runs; the turn and attempt caps do.
 
 The fix prompt contains:
 
@@ -267,7 +270,7 @@ The pipeline runs centrally in `cve-autofix`. `autofix.yml` starts on a schedule
 | Job | Needs | Secrets and access | Does |
 | --- | --- | --- | --- |
 | run-scan | – | none | baseline, lockfile scan, `findings_count` output |
-| fix | run-scan, only if `findings_count` isn't 0 | `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` | per-finding loop, patches |
+| fix | run-scan, only if `findings_count` isn't 0 | the chosen harness's only: `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` (claude-code), `OLLAMA_API_KEY` (opencode) | per-finding loop, patches |
 | verify | run-scan, fix | none | `verify.py --all`, then `docker build` and `trivy image` |
 | open-pr | fix, verify; only if a patch exists | `AUTOFIX_PAT` | report, push the branch, `gh pr create` |
 
@@ -287,15 +290,15 @@ One-time setup:
 
 1. Create a fine-grained personal access token limited to the mock repos, with Contents and Pull requests set to read and write and a short expiry. Store it as the secret `AUTOFIX_PAT` in cve-autofix.
 2. open-pr pushes and runs `gh pr create` with that token. A PR opened with `GITHUB_TOKEN` wouldn't start the service's own `ci.yml`; one opened with the PAT does.
-3. Store `ANTHROPIC_API_KEY` (or a subscription's `CLAUDE_CODE_OAUTH_TOKEN`) as a secret in cve-autofix. `autofix.yml` passes the secrets to `autofix-service.yml` explicitly (no `secrets: inherit`), and there each is referenced in one job only.
+3. Store `ANTHROPIC_API_KEY` (or a subscription's `CLAUDE_CODE_OAUTH_TOKEN`) as a secret in cve-autofix, and for OpenCode the Ollama server's `OLLAMA_API_KEY` as a secret and its URL as the variable `OLLAMA_URL`. `autofix.yml` passes the secrets to `autofix-service.yml` explicitly (no `secrets: inherit`), and there each is referenced in one job only.
 4. Protect `main` in each service: a PR is required and `ci.yml` must pass. The bot never merges.
 
-The setup action (`.github/actions/setup/action.yml`) installs Java 21 with `actions/setup-java`, Python 3.12 with `actions/setup-python`, the pinned Trivy release (0.76.2) after checking its SHA-256, and Claude Code at an exact npm version (2.1.332, fix job only). Docker and the GitHub CLI are already on `ubuntu-latest`. It also handles the Gradle cache: run-scan restores and saves it, every later job only restores it, so the agent's `~/.gradle` never becomes another run's cache. Trivy runs with `--skip-version-check --disable-telemetry`, so it contacts only the DB registries. It also raises Gradle's download retries in `~/.gradle/gradle.properties` (7 tries, 2 s doubling): hosted runners share IP addresses, and Maven Central answers 429 Too Many Requests when they download too much. Gradle retries a 429, but by default only 3 times within about 3 seconds. Without this, a rate-limited download could fail an agent attempt that was correct.
+The setup action (`.github/actions/setup/action.yml`) installs Java 21 with `actions/setup-java`, Python 3.12 with `actions/setup-python`, the pinned Trivy release (0.76.2) after checking its SHA-256, and Claude Code (2.1.332) or OpenCode (1.19.6) at an exact npm version (fix job only, the chosen harness). Docker and the GitHub CLI are already on `ubuntu-latest`. It also handles the Gradle cache: run-scan restores and saves it, every later job only restores it, so the agent's `~/.gradle` never becomes another run's cache. Trivy runs with `--skip-version-check --disable-telemetry`, so it contacts only the DB registries. It also raises Gradle's download retries in `~/.gradle/gradle.properties` (7 tries, 2 s doubling): hosted runners share IP addresses, and Maven Central answers 429 Too Many Requests when they download too much. Gradle retries a 429, but by default only 3 times within about 3 seconds. Without this, a rate-limited download could fail an agent attempt that was correct.
 
 How the workflows work in practice:
 
-- `autofix.yml` inputs: `services` (comma-separated, default `communication-service`), `model`, `max-attempts`, `budget-usd` (per service). A scheduled run fixes the services in `SCHEDULED_SERVICES`; every name must be in `KNOWN_SERVICES`, so a run can't be pointed at another repo. Runs don't overlap (`concurrency`).
-- `autofix-service.yml` inputs: `service`, `branch` (default `main`: what run-scan checks out and the PR targets), `model`, `max-attempts`, `budget-usd`. Its artifacts and Trivy DB cache key carry the service name, since every service's jobs share one run.
+- `autofix.yml` inputs: `services` (comma-separated, default `communication-service`), `harness` and `model` (dropdowns; the services job rejects a Claude model with opencode, an Ollama model with claude-code, and opencode without `OLLAMA_URL`), `max-attempts`, `budget-usd` (per service). A scheduled run fixes the services in `SCHEDULED_SERVICES`; every name must be in `KNOWN_SERVICES`, so a run can't be pointed at another repo. Runs don't overlap (`concurrency`).
+- `autofix-service.yml` inputs: `service`, `branch` (default `main`: what run-scan checks out and the PR targets), `harness`, `model`, `ollama-url`, `max-attempts`, `budget-usd`. Its artifacts and Trivy DB cache key carry the service name, since every service's jobs share one run.
 - Every job checks out the service (`<owner>/<service>`) and, separately, cve-autofix at the run's commit, and runs the setup action from that checkout. The services are public, so the run's own token can read them; only pushing needs the PAT.
 - run-scan exports `findings_count` and `base_commit` (from `scan.py --github-output`). fix, verify and open-pr check out exactly `base_commit`.
 - verify and open-pr apply `fix/patches/*.patch` to a fresh checkout with `git am`, so the commits are rebuilt from the patches alone.
@@ -427,8 +430,9 @@ Full plan: docs/PLAN.md. Work on one phase at a time.
 
 ## Never
 - Use aquasecurity/trivy-action.
-- Give the fix job any secret other than its one Claude credential
-  (ANTHROPIC_API_KEY, or a subscription's CLAUDE_CODE_OAUTH_TOKEN).
+- Give the fix job any secret other than the one credential of the chosen
+  harness (ANTHROPIC_API_KEY or a subscription's CLAUDE_CODE_OAUTH_TOKEN for
+  Claude Code, OLLAMA_API_KEY for OpenCode).
 - Let actions/checkout persist credentials.
 - Edit a service's tests, Gradle wrapper or workflows from the pipeline.
 ```

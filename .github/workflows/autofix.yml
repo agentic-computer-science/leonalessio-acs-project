@@ -36,8 +36,10 @@ on:
           - claude-sonnet-5-5
           - claude-haiku-5-5
           - claude-fable-5-2
-          - qwen3.5:4b
-          - gemma4:e2b
+          # On dingo, the course's Ollama server (OLLAMA_URL)
+          - qwen3.8:27b-mtp-q4_K_M
+          - qwen3.6:35b-a3b-mtp-q4_K_M
+          - qwen4:35b-a3b-q4_K_M
         default: claude-opus-5-5
       max-attempts:
         description: Agent attempts per finding

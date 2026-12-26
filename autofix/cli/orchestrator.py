@@ -27,7 +27,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from autofix import agent, gitops, gradle, trivy
-from autofix import opencode as opencode_harness
 from autofix.contracts import (
     FINDINGS_PATH, SEVERITY_ORDER, Check, ContractError, ExitCode, Finding,
     FindingResult, Findings, FixResult, Session, VerifyResult, load, save,
@@ -122,7 +121,6 @@ class Loop:
     args: argparse.Namespace
     findings: Findings
     base: str
-    auth: str  # agent.Auth for claude-code, "api-key" or "none" for opencode
     spent_usd: float = 0.0
     results: list[FindingResult] = field(default_factory=list)
 
@@ -163,7 +161,7 @@ class Loop:
                 session = agent.run_session(
                     prompt, repo=self.args.repo, model=self.args.model, max_turns=self.args.max_turns,
                     timeout=self.args.session_timeout, budget_usd=remaining, resume=session_id,
-                    claude=self.args.claude, auth=self.auth,  # type: ignore[arg-type]
+                    claude=self.args.claude,
                     harness=self.args.harness, opencode=self.args.opencode, ollama_url=self.args.ollama_url,
                 )
             except ToolError as e:
@@ -280,7 +278,7 @@ def main(argv: list[str] | None = None) -> int:
             raise ToolError(f"{args.repo} has uncommitted changes")
         if args.only and (unknown := set(args.only) - {f.id for f in findings.findings}):
             raise ToolError(f"--only: not in findings.json: {', '.join(sorted(unknown))}")
-        auth = agent.auth_mode() if args.harness == "claude-code" else opencode_harness.auth_mode()
+        auth = agent.auth_mode(args.harness)
     except (ToolError, ContractError) as e:
         log(f"orchestrator: tool error: {e}")
         return ExitCode.TOOL_ERROR
@@ -288,7 +286,7 @@ def main(argv: list[str] | None = None) -> int:
     log(f"orchestrator: {args.harness}, model {args.model}, auth {auth}"
         + (f", Ollama at {args.ollama_url}" if args.ollama_url else "")
         + (" (costs are Claude Code's estimates; usage limits apply)" if auth == "subscription" else ""))
-    loop = Loop(args=args, findings=findings, base=base, auth=auth)
+    loop = Loop(args=args, findings=findings, base=base)
     code = ExitCode.PASSED
     try:
         loop.run()

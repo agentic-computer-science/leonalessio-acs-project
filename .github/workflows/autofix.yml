@@ -9,19 +9,19 @@
 #                (harness opencode)
 #   AUTOFIX_PAT: fine-grained token for the service repos,
 #                Contents and Pull requests read/write
-# Variable: OLLAMA_URL, the Ollama server for opencode, e.g. https://dingo.fri.uni-lj.si
+# Variable: OLLAMA_URL, the Ollama server for opencode
 #
-# Only schedule and workflow_dispatch: a pull request (from a fork or not)
-# can't start this workflow or reach its secrets.
+# Only workflow_dispatch: it runs when someone starts it by hand, never on a
+# schedule. A pull request (from a fork or not) can't start it or reach its
+# secrets.
 name: autofix
 
 on:
-  schedule:
-    - cron: "43 2 * * 1"  # Mondays 02:43 UTC
   workflow_dispatch:
     inputs:
       services:
         description: Services to fix, comma-separated
+        required: true
         default: communication-service,payment-service,customer-service
       harness:
         description: Agent harness (claude-code runs Claude models, opencode runs Ollama models)
@@ -35,7 +35,6 @@ on:
           - claude-opus-5-5
           - claude-sonnet-5-5
           - claude-haiku-5-5
-          - claude-fable-5-2
           # On dingo, the course's Ollama server (OLLAMA_URL)
           - qwen3.8:27b-mtp-q4_K_M
           - qwen3.6:35b-a3b-mtp-q4_K_M
@@ -56,7 +55,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SCHEDULED_SERVICES: communication-service,payment-service,customer-service
   KNOWN_SERVICES: communication-service payment-service customer-service
 
 jobs:
@@ -72,8 +70,8 @@ jobs:
         id: list
         env:
           REQUESTED: ${{ inputs.services }}
-          HARNESS: ${{ inputs.harness || 'claude-code' }}
-          MODEL: ${{ inputs.model || 'claude-opus-5-5' }}
+          HARNESS: ${{ inputs.harness }}
+          MODEL: ${{ inputs.model }}
           OLLAMA_URL: ${{ vars.OLLAMA_URL }}
         run: |
           python3 - <<'PY'
@@ -89,8 +87,7 @@ jobs:
               print("::error::harness opencode needs the repository variable OLLAMA_URL")
               raise SystemExit(1)
           known = os.environ["KNOWN_SERVICES"].split()
-          requested = os.environ.get("REQUESTED") or os.environ["SCHEDULED_SERVICES"]
-          services = list(dict.fromkeys(s.strip() for s in requested.split(",") if s.strip()))
+          services = list(dict.fromkeys(s.strip() for s in os.environ["REQUESTED"].split(",") if s.strip()))
           unknown = [s for s in services if s not in known]
           if unknown or not services:
               print(f"::error::unknown service(s): {', '.join(unknown) or '(none given)'}; known: {', '.join(known)}")
@@ -112,8 +109,8 @@ jobs:
       harness: ${{ needs.services.outputs.harness }}
       model: ${{ needs.services.outputs.model }}
       ollama-url: ${{ needs.services.outputs.harness == 'opencode' && vars.OLLAMA_URL || '' }}
-      max-attempts: ${{ fromJSON(inputs.max-attempts || '3') }}
-      budget-usd: ${{ fromJSON(inputs.budget-usd || '20') }}
+      max-attempts: ${{ fromJSON(inputs.max-attempts) }}
+      budget-usd: ${{ fromJSON(inputs.budget-usd) }}
     secrets:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

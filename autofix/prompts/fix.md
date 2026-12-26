@@ -16,7 +16,7 @@ $cves
 2. Choose the smallest fixed version, on the same major version as `$installed_version` if one of the fixed versions is. Move to a new major version only when no same-major fix exists.
 3. Change the version where it is set. The usual fixes:
    - the service declares it: change its version in `gradle/libs.versions.toml`;
-   - Spring Boot's BOM manages it: a Spring Boot patch bump in `gradle/libs.versions.toml`, or a managed-version property in `build.gradle.kts` such as `extra["tomcat.version"] = "11.0.25"`;
+   - Spring Boot's BOM manages it: a Spring Boot patch bump in `gradle/libs.versions.toml`, or a managed-version property in `build.gradle.kts` such as `extra["<library>.version"] = "<fixed version>"`;
    - another library pulls it in: a dependency constraint in `build.gradle.kts`.
 4. If the new version changes an API the code uses, adapt the code under `src/main/`.
 5. Always update the lockfile: `./gradlew resolveAndLockAll --write-locks`

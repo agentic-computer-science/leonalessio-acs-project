@@ -14,7 +14,8 @@ import sys
 
 import pytest
 
-from autofix import agent
+from autofix import agent, claude_code
+from autofix import opencode as oc
 from autofix import contracts as c
 from autofix.cli import orchestrator
 from test_verify_cli import BOOT, TEXT, Service
@@ -273,9 +274,9 @@ def test_commit_message_lists_every_locked_version():
 
 def test_parse_result_takes_the_last_result_line():
     out = 'noise\n{"type": "system"}\n{"type": "result", "subtype": "success", "session_id": "s"}\n'
-    assert agent.parse_result(out)["session_id"] == "s"
+    assert claude_code.parse_result(out)["session_id"] == "s"
     with pytest.raises(Exception):
-        agent.parse_result("no json here")
+        claude_code.parse_result("no json here")
 
 
 def test_prompts_have_no_unfilled_placeholders():
@@ -382,7 +383,6 @@ def test_harness_and_model_must_match(run, extra):
 
 
 def test_opencode_events():
-    from autofix import opencode as oc
     step = '{"type": "step_finish", "sessionID": "s", "part": {"cost": 0.25}}\n'
     text = '{"type": "text", "sessionID": "s", "part": {"text": "bumped it"}}\n'
     events = oc.parse_events("log line\n" + step * 2 + text)

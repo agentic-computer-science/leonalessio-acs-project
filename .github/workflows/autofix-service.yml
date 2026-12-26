@@ -144,7 +144,7 @@ jobs:
         working-directory: cve-autofix
         env:
           # The only step that sees a model credential, and only the chosen
-          # harness's. agent.py passes just the one in use on to the session.
+          # harness's. The session gets just the one in use.
           ANTHROPIC_API_KEY: ${{ inputs.harness == 'claude-code' && secrets.ANTHROPIC_API_KEY || '' }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ inputs.harness == 'claude-code' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
           OLLAMA_API_KEY: ${{ inputs.harness == 'opencode' && secrets.OLLAMA_API_KEY || '' }}
@@ -269,45 +269,11 @@ jobs:
           java: "false"
           trivy: "false"
       - *apply-patches
-      - name: Write the PR body
-        # Phase 6 replaces this with report.py. Statuses come from verify.json.
+      - name: report.py
+        working-directory: cve-autofix
         run: |
-          mkdir -p pr
-          python3 - <<'PY' > pr/report.md
-          import json, pathlib
-          load = lambda p: json.loads(pathlib.Path(p).read_text())
-          findings = {f["id"]: f for f in load("scan/findings.json")["findings"]}
-          verify = load("verify/verify.json")
-          result = load("fix/result.json")
-          fixes = {r["id"]: r for r in result["findings"]}
-          status = {s["id"]: s for s in verify["findings"]}
-          fixed = [i for i, s in status.items() if s["status"] == "fixed"]
-          rest = [i for i in findings if i not in fixed]
-          print("CVE Auto-Fix bumped these dependencies. Every fix passed verify.py: "
-                "allowed files only, build and tests at least as many as before, and a re-scan.\n")
-          print("## Fixed\n\n| Package | From | To | CVEs | Commit |\n| --- | --- | --- | --- | --- |")
-          for i in fixed:
-              f, r = findings[i], fixes.get(i, {})
-              to = r.get("fixed_version") or ("fixed by an earlier bump" if r.get("status") == "fixed-by-earlier" else "")
-              cves = ", ".join(c["id"] for c in f["cves"])
-              print(f"| `{f['package']}` | {f['installed_version']} | {to} | {cves} | {(r.get('commit') or '')[:7]} |")
-          print("\n## Needs human review\n")
-          if not rest:
-              print("Nothing.")
-          for i in rest:
-              f, r = findings[i], fixes.get(i, {})
-              why = r.get("reason") or r.get("status") or "not attempted"
-              print(f"- `{f['package']}` {f['installed_version']}: {why}")
-          flags = sorted({fl for c in verify["checks"] for fl in (c.get("flags") or [])})
-          if flags:
-              print(f"\nFlags: {', '.join(flags)}")
-          sessions = [s for r in result["findings"] for s in r["sessions"]]
-          cost = sum(s["cost_usd"] for s in sessions)
-          note = " (estimated: subscription)" if result.get("auth") == "subscription" else ""
-          print(f"\n## Run\n\n{result['harness']}, model `{result['model']}`, "
-                f"{len(sessions)} agent session(s), ${cost:.2f}{note}.")
-          PY
-          cat pr/report.md
+          python -m autofix.cli.report --scan-dir ../scan --fix-dir ../fix --verify-dir ../verify --out ../pr/report.md
+          cat ../pr/report.md
       - name: Push the branch and open the PR
         env:
           GH_TOKEN: ${{ secrets.AUTOFIX_PAT }}

@@ -6,7 +6,7 @@ Nov 28, 2026 · @Leon
 
 CVE Auto-Fix turns Trivy findings in Spring Boot services into reviewed pull requests: code loops over the findings, an agent bumps and repairs each one, and code decides whether each fix counts.
 
-A run is done when a scheduled GitHub workflow on a mock service ends with one PR whose report lists every finding as fixed (verified) or needs human review, with no human step before the review.
+A run is done when the GitHub workflow, started by hand on a mock service, ends with one PR whose report lists every finding as fixed (verified) or needs human review, with no human step before the review.
 
 The pipeline works end to end with Claude Opus 5.5 on at least two mock services by Dec 13, 2026 (phases 0–6). The evaluation, ERK report and 10-minute demo are done by Jan 11, 2027 (sprint 2).
 
@@ -18,7 +18,7 @@ These choices are fixed for the implementation; if one changes, change it here f
 
 | Area | Decision | Why |
 | --- | --- | --- |
-| CI | GitHub Actions, run centrally from `cve-autofix`: one workflow loops over the services; the services hold no pipeline workflow | One place for the pipeline, its schedule and its secrets |
+| CI | GitHub Actions, run centrally from `cve-autofix`: one workflow loops over the services; the services hold no pipeline workflow | One place for the pipeline and its secrets |
 | Build | Gradle with Kotlin DSL, Spring Boot 4.x, Java 21, versions in `gradle/libs.versions.toml` | Most fixes become data-only edits to the catalog |
 | Spring Boot versions | Spring Boot plugin plus `io.spring.dependency-management` (the Initializr default) | Managed versions can be overridden with `extra["tomcat.version"]` |
 | Locking | Dependency locking on, `gradle.lockfile` committed | Trivy reads `*gradle.lockfile`, never `build.gradle.kts` |
@@ -72,13 +72,16 @@ cve-autofix/                         scripts, setup action, the pipeline workflo
     npm.py                           npm equivalents (stretch, phase 7)
     gitops.py                        diff, commit, revert, format-patch
     proc.py                          runs tools: argument lists, timeout, captured output
-    agent.py                         runs claude -p, collects usage
+    agent.py                         fills the prompt, runs the chosen harness
+    claude_code.py                   runs claude -p, reads its result
+    opencode.py                      runs opencode run, reads its events
+    session.py                       shared by both: environment, running, AgentRun
     contracts.py                     dataclasses for every JSON file
     prompts/fix.md                   first attempt
     prompts/repair.md                later attempts, with the verify errors
   tests/                             pytest; fixtures are real Trivy JSON
   .github/actions/setup/action.yml   installs Java, Trivy, Claude Code (pinned)
-  .github/workflows/autofix.yml      entry point: schedule + workflow_dispatch, one pipeline per service
+  .github/workflows/autofix.yml      entry point: workflow_dispatch only, one pipeline per service
   .github/workflows/autofix-service.yml  the four jobs for one service (on: workflow_call)
   .github/workflows/scan-verify.yml  smoke test: pytest, then scan -> verify --all on each service
 
@@ -101,10 +104,10 @@ Jobs talk to each other only through these files, passed as artifacts. Define th
 | File | Written by | Read by |
 | --- | --- | --- |
 | `scan/findings.json` | run-scan | fix, verify, report |
-| `scan/baseline.json` | run-scan | verify |
+| `scan/baseline.json` | run-scan | verify, report |
 | `scan/trivy-before.json` | run-scan | verify (new-vulnerability check) |
 | `fix/patches/*.patch` | fix | verify, open-pr |
-| `fix/result.json` | fix | report (attempts and cost only) |
+| `fix/result.json` | fix | report (details only: versions, commits, reasons, attempts, cost) |
 | `verify/verify.json` | verify.py | orchestrator (in the loop), report |
 | `pr/report.md` | report | open-pr |
 
@@ -220,7 +223,7 @@ The checkout must be clean and at the scan's base commit, and `--out` and `--sca
 
 verify.py runs as its own process, and its `verify.json` is the only verdict the loop reads. A tool error (the agent or verify.py) isn't an attempt: the loop retries once per finding, then reverts and records `error`. A session that ends without a result (bad key, no network) is a tool error too.
 
-### The agent session (agent.py)
+### The agent session (agent.py, claude_code.py, opencode.py)
 
 - `claude -p --bare --model <model> --max-turns 40 --output-format json --permission-mode dontAsk --tools=Read,Glob,Grep,Edit,Write,Bash --allowedTools Read Glob Grep Edit Write "Bash(./gradlew:*)" --max-budget-usd <remaining budget>`, the prompt on stdin, and `--resume <session id>` for repairs. A 15-minute timeout per session. `--bare` skips hooks, plugins, user settings and CLAUDE.md discovery and reads the key only from `ANTHROPIC_API_KEY`.
 - Credential: `ANTHROPIC_API_KEY`, or else a Pro/Max subscription's `CLAUDE_CODE_OAUTH_TOKEN` (made with `claude setup-token`). The API key wins when both are set. `--bare` never reads the token, so the subscription mode uses `--safe-mode` instead, which turns off the same customizations and keeps normal auth. With a subscription, the reported cost is Claude Code's estimate, not a bill, and the subscription's usage limits can stop sessions mid-run (they end as `error`). `result.json` records which mode ran in `auth`. Check Anthropic's current terms before using a subscription for automated runs.
@@ -245,16 +248,18 @@ The repair prompt adds the failed check, failing tests, log tail and any new vul
 
 ### report.py (open-pr job)
 
-Builds `report.md` from `findings.json`, `verify.json` and `result.json`. Statuses come from `verify.json`, never from `result.json`.
+`python -m autofix.cli.report --scan-dir scan/ --fix-dir fix/ --verify-dir verify/ --out pr/report.md`
+
+Builds `report.md` from `findings.json`, `baseline.json`, `verify.json` and `result.json`. Statuses come from `verify.json`, never from `result.json`. It exits 2 unless `verify.json` is from a passed `verify.py --all`.
 
 - **Fixed**: package, from → to, CVEs, commit
 - **Needs human review**: the reason (out of attempts with the last failed check, no fix available)
 - **Checks**: tests before and after, `build-script-changed` flags
-- **Run**: model, attempts, cost, duration
+- **Run**: harness, model, attempts, cost, agent time
 
 ## GitHub workflows
 
-The pipeline runs centrally in `cve-autofix`. `autofix.yml` starts on a schedule or on `workflow_dispatch`, checks the requested services against a fixed list, and calls `autofix-service.yml` once per service, in parallel. That workflow holds the four jobs below. The services themselves only have their `ci.yml`.
+The pipeline runs centrally in `cve-autofix`. `autofix.yml` starts only by hand (`workflow_dispatch`), checks the requested services against a fixed list, and calls `autofix-service.yml` once per service, in parallel. That workflow holds the four jobs below. The services themselves only have their `ci.yml`.
 
 | Job | Needs | Secrets and access | Does |
 | --- | --- | --- | --- |
@@ -273,7 +278,7 @@ Rules for every job:
 - Trivy DB: run-scan saves its DB directory with `actions/cache` under a key containing the run id. Every later job restores that exact key and scans with `--skip-db-update --skip-java-db-update`, so a CVE published mid-run can't appear as "new".
 - Gradle cache: `actions/cache` on `~/.gradle/caches` and `~/.gradle/wrapper`, keyed on the lockfile hash.
 
-Because the repos are public, `autofix.yml` triggers only on `schedule` and `workflow_dispatch`, never on `pull_request`. A pull request, from a fork or not, can't start the pipeline or reach its secrets.
+Because the repos are public, `autofix.yml` triggers only on `workflow_dispatch`, never on `pull_request`. A pull request, from a fork or not, can't start the pipeline or reach its secrets.
 
 One-time setup:
 
@@ -286,12 +291,12 @@ The setup action (`.github/actions/setup/action.yml`) installs Java 21 with `act
 
 How the workflows work in practice:
 
-- `autofix.yml` inputs: `services` (comma-separated, default `communication-service`), `harness` and `model` (dropdowns; the services job rejects a Claude model with opencode, an Ollama model with claude-code, and opencode without `OLLAMA_URL`), `max-attempts`, `budget-usd` (per service). A scheduled run fixes the services in `SCHEDULED_SERVICES`; every name must be in `KNOWN_SERVICES`, so a run can't be pointed at another repo. Runs don't overlap (`concurrency`).
+- `autofix.yml` inputs: `services` (comma-separated, default all three), `harness` and `model` (dropdowns; the services job rejects a Claude model with opencode, an Ollama model with claude-code, and opencode without `OLLAMA_URL`), `max-attempts`, `budget-usd` (per service). Every name must be in `KNOWN_SERVICES`, so a run can't be pointed at another repo. Runs don't overlap (`concurrency`).
 - `autofix-service.yml` inputs: `service`, `branch` (default `main`: what run-scan checks out and the PR targets), `harness`, `model`, `ollama-url`, `max-attempts`, `budget-usd`. Its artifacts and Trivy DB cache key carry the service name, since every service's jobs share one run.
 - Every job checks out the service (`<owner>/<service>`) and, separately, cve-autofix at the run's commit, and runs the setup action from that checkout. The services are public, so the run's own token can read them; only pushing needs the PAT.
 - run-scan exports `findings_count` and `base_commit` (from `scan.py --github-output`). fix, verify and open-pr check out exactly `base_commit`.
 - verify and open-pr apply `fix/patches/*.patch` to a fresh checkout with `git am`, so the commits are rebuilt from the patches alone.
-- open-pr pushes `cve-autofix/run-<run id>-<attempt>` with the PAT (`gh auth setup-git`) and opens the PR in the service repo against `branch`. Until `report.py` (phase 6), the PR body is a short table written inline from `verify.json`, `result.json` and `findings.json`.
+- open-pr pushes `cve-autofix/run-<run id>-<attempt>` with the PAT (`gh auth setup-git`) and opens the PR in the service repo against `branch`. `report.py` writes the PR's description.
 - verify runs only when fix wrote a patch, and open-pr only when verify passed.
 
 ## Mock services
@@ -369,12 +374,12 @@ The `scan-verify` smoke test now gets its tools from the setup action, and runs 
 
 ### Phase 6 · Report (11–12 Dec)
 
-- `report.py`, and payment-service as the second service (added to `SCHEDULED_SERVICES`).
+- `report.py`, and payment-service as the second service.
 - Done when: both services get a PR whose report has Fixed, Needs human review and Checks sections. This is the 13 December milestone.
 
 ### Phase 7 · Remaining services, Angular as a stretch goal (14–20 Dec)
 
-- customer-service (built in phase 1) through the whole pipeline (added to `SCHEDULED_SERVICES`): its level-4 cases.
+- customer-service (built in phase 1) through the whole pipeline: its level-4 cases.
 - Stretch, only if phase 6 landed early: portal-frontend and `npm.py`. Scan `package-lock.json`, fix with `npm install`, `overrides` or `ng update` within the same major, verify with `ng build` and `ng test`.
 
 ### Phase 8 · Evaluation (21 Dec – 4 Jan)
@@ -448,7 +453,7 @@ The riskiest item is the level-3 and level-4 plants: they only work if the chose
 | A managed-version property doesn't change `gradle.lockfile` | Checked in phase 1: `extra["tomcat.version"] = "11.0.25"` plus `resolveAndLockAll` moves all three Tomcat artifacts, and the build passes |
 | The agent edits `build.gradle.kts` to hide failures | Forbidden paths, the test-count and test-failure checks, and the `build-script-changed` flag in the report |
 | Runaway agent cost | Turn cap, per-session timeout, run budget |
-| Gradle too slow on hosted runners | Gradle cache first, then stagger the services' schedules |
+| Gradle too slow on hosted runners | Gradle cache first, then run fewer services at a time |
 | The personal access token leaks or expires mid-project | Limited to the mock repos, short expiry, used only in open-pr; switch to a GitHub App if it becomes a problem |
 
 Open questions:

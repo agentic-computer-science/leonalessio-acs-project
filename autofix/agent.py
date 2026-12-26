@@ -19,7 +19,7 @@ from autofix.session import AgentRun
 HARNESSES = ("claude-code", "opencode")
 DEFAULT_MODEL = "claude-opus-5-5"
 MAX_TURNS = 40
-SESSION_TIMEOUT = 15 * 60  # seconds
+SESSION_TIMEOUT = 30 * 60  # seconds
 PROMPTS = Path(__file__).parent / "prompts"
 
 

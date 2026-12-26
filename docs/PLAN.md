@@ -204,7 +204,7 @@ With `--all`, every check runs. A failed diff scope, build or test check fails t
 
 ### orchestrator.py (fix job)
 
-`python -m autofix.cli.orchestrator --repo <service> --scan-dir scan/ --out fix/ [--harness claude-code|opencode] [--model claude-opus-5-5] [--ollama-url <url>] [--max-attempts 3] [--max-turns 40] [--session-timeout 900] [--budget-usd 20] [--only <id>]... [--claude <path>] [--opencode <path>] [--trivy <path>] [--trivy-cache-dir <dir>]`
+`python -m autofix.cli.orchestrator --repo <service> --scan-dir scan/ --out fix/ [--harness claude-code|opencode] [--model claude-opus-5-5] [--ollama-url <url>] [--max-attempts 3] [--max-turns 40] [--session-timeout 1800] [--budget-usd 20] [--only <id>]... [--claude <path>] [--opencode <path>] [--trivy <path>] [--trivy-cache-dir <dir>]`
 
 `--harness opencode` needs an Ollama model and `--ollama-url`; a Claude model needs `claude-code`. Anything else is exit 2.
 
@@ -225,7 +225,7 @@ verify.py runs as its own process, and its `verify.json` is the only verdict the
 
 ### The agent session (agent.py, claude_code.py, opencode.py)
 
-- `claude -p --bare --model <model> --max-turns 40 --output-format json --permission-mode dontAsk --tools=Read,Glob,Grep,Edit,Write,Bash --allowedTools Read Glob Grep Edit Write "Bash(./gradlew:*)" --max-budget-usd <remaining budget>`, the prompt on stdin, and `--resume <session id>` for repairs. A 15-minute timeout per session. `--bare` skips hooks, plugins, user settings and CLAUDE.md discovery and reads the key only from `ANTHROPIC_API_KEY`.
+- `claude -p --bare --model <model> --max-turns 40 --output-format json --permission-mode dontAsk --tools=Read,Glob,Grep,Edit,Write,Bash --allowedTools Read Glob Grep Edit Write "Bash(./gradlew:*)" --max-budget-usd <remaining budget>`, the prompt on stdin, and `--resume <session id>` for repairs. A 30-minute timeout per session. `--bare` skips hooks, plugins, user settings and CLAUDE.md discovery and reads the key only from `ANTHROPIC_API_KEY`.
 - Credential: `ANTHROPIC_API_KEY`, or else a Pro/Max subscription's `CLAUDE_CODE_OAUTH_TOKEN` (made with `claude setup-token`). The API key wins when both are set. `--bare` never reads the token, so the subscription mode uses `--safe-mode` instead, which turns off the same customizations and keeps normal auth. With a subscription, the reported cost is Claude Code's estimate, not a bill, and the subscription's usage limits can stop sessions mid-run (they end as `error`). `result.json` records which mode ran in `auth`. Check Anthropic's current terms before using a subscription for automated runs.
 - Allowed tools: read, search and edit files; the shell only for `./gradlew`. No git, no network tools. With `dontAsk`, any other command (git, curl, a pipe or `&&`) is denied, not asked about.
 - Environment: a short allow-list (PATH, HOME, JAVA_HOME, proxy and CA variables) plus the one credential in use; nothing else secret, and no CI variables. The checkout has no stored credentials.

@@ -1,8 +1,9 @@
-"""orchestrator.py end to end, with a fake claude, ./gradlew and trivy.
+"""orchestrator.py end to end, with a fake claude/opencode, ./gradlew and trivy.
 
-The fake claude plays a script: each call takes the next step, writes its
+The fake agent plays a script: each call takes the next step, writes its
 files into the checkout, sets what the fake build and re-scan will report,
-and prints a `claude -p --output-format json` result. The real run with
+and prints a `claude -p --output-format json` result, or `opencode run
+--format json` events when called as opencode. The real run with
 Opus 5.5 on a communication-service clone is in docs/PLAN.md, phase 4.
 """
 
@@ -37,13 +38,25 @@ step = steps.pop(0)
 script.write_text(json.dumps(steps))
 with open({str(self.calls)!r}, "a") as log:
     log.write(json.dumps({{"argv": sys.argv[1:], "stdin": sys.stdin.read(), "env": sorted(os.environ),
-                          "cwd": os.getcwd()}}) + "\\n")
+                          "cwd": os.getcwd(), "config": os.environ.get("OPENCODE_CONFIG_CONTENT")}}) + "\\n")
 for path, text in step.get("files", {{}}).items():
     p = pathlib.Path(path); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(text)
 if "gradle" in step:
     pathlib.Path({str(self.gradle_conf)!r}).write_text(json.dumps(step["gradle"]))
 if "after" in step:
     pathlib.Path({str(self.after_report)!r}).write_text(json.dumps(step["after"]))
+if sys.argv[1] == "run":  # played as opencode: JSON events, one per line
+    sid = "ses_oc1"
+    if step.get("exit"):
+        print(json.dumps({{"type": "error", "sessionID": sid,
+                          "error": {{"name": "APIError", "data": {{"message": step.get("stderr", "boom")}}}}}}))
+        sys.exit(step["exit"])
+    for _ in range(step.get("turns", 3)):
+        print(json.dumps({{"type": "step_start", "sessionID": sid, "part": {{"type": "step-start"}}}}))
+        print(json.dumps({{"type": "step_finish", "sessionID": sid,
+                          "part": {{"type": "step-finish", "reason": "tool-calls", "cost": 0}}}}))
+    print(json.dumps({{"type": "text", "sessionID": sid, "part": {{"type": "text", "text": "done"}}}}))
+    sys.exit(0)
 if step.get("exit"):
     print(step.get("stderr", "boom"), file=sys.stderr); sys.exit(step["exit"])
 print(json.dumps({{"type": "result", "subtype": step.get("subtype", "success"),
@@ -296,3 +309,83 @@ def test_no_credential_is_a_tool_error(run, monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY")
     code, result = run.play(run.bump_text(), extra=["--only", TEXT])
     assert code == 2 and result is None and run.calls_made() == []
+
+
+# --- the opencode harness -----------------------------------------------------
+
+OLLAMA = "http://ollama.test:11434"
+
+
+def opencode(run, *more, model="qwen3.5:4b"):
+    return ["--harness", "opencode", "--model", model, "--ollama-url", OLLAMA,
+            "--opencode", str(run.claude), *more]
+
+
+def test_opencode_fix_command_and_environment(run, monkeypatch):
+    monkeypatch.setenv("OLLAMA_API_KEY", "dingo-token")
+    monkeypatch.setenv("GITHUB_TOKEN", "ghs-secret")
+    code, result = run.play(run.bump_text(), extra=opencode(run, "--only", TEXT, "--max-turns", "7"))
+    assert code == 0
+    assert (result.harness, result.model, result.auth) == ("opencode", "qwen3.5:4b", "api-key")
+    (text,) = result.findings
+    assert (text.status, text.attempts) == ("fixed", 1)
+    assert (text.sessions[0].session_id, text.sessions[0].turns, text.sessions[0].stop_reason) == \
+        ("ses_oc1", 3, "success")
+    (call,) = run.calls_made()
+    assert call["argv"] == ["run", "--format", "json", "--model", "ollama/qwen3.5:4b", "--title", "cve-autofix"]
+    assert "CVE-2022-42889 (CRITICAL)" in call["stdin"] and call["cwd"] == str(run.repo)
+    # Only the Ollama token: no Claude credential, no CI secrets.
+    assert "OLLAMA_API_KEY" in call["env"]
+    assert "ANTHROPIC_API_KEY" not in call["env"] and "GITHUB_TOKEN" not in call["env"]
+    config = json.loads(call["config"])
+    options = config["provider"]["ollama"]["options"]
+    assert options == {"baseURL": f"{OLLAMA}/v1", "headers": {"X-API-Key": "{env:OLLAMA_API_KEY}"}}
+    assert list(config["permission"])[0] == "*" and config["permission"]["*"] == "deny"
+    assert config["permission"]["bash"] == {"*": "deny", "./gradlew": "allow", "./gradlew *": "allow"}
+    assert config["agent"]["build"]["steps"] == 7 and config["share"] == "disabled"
+
+
+def test_opencode_repair_continues_the_session(run):
+    failing = {"files": {"gradle/libs.versions.toml": 'commons-text = "1.10.0"\n'},
+               "gradle": {"xml": _junit(6, 1), "exit": 1}}
+    code, result = run.play(failing, run.bump_text(), extra=opencode(run, "--only", TEXT))
+    assert code == 0 and result.findings[0].status == "fixed"
+    first, second = run.calls_made()
+    assert "--session" not in first["argv"]
+    assert second["argv"][-2:] == ["--session", "ses_oc1"]
+    assert "Failed check: build_and_tests" in second["stdin"]
+
+
+def test_opencode_without_a_token_and_unreachable_ollama(run):
+    down = {"exit": 1, "stderr": "Cannot connect to API: ECONNREFUSED"}
+    code, result = run.play(down, down, extra=opencode(run, "--only", TEXT))
+    assert code == 0 and result.auth == "none"
+    (text,) = result.findings
+    assert (text.status, text.attempts) == ("error", 0)
+    assert text.reason == "agent: opencode exited with 1: Cannot connect to API: ECONNREFUSED"
+    config = json.loads(run.calls_made()[0]["config"])
+    assert config["provider"]["ollama"]["options"] == {"baseURL": f"{OLLAMA}/v1"}
+    assert run.clean()
+
+
+@pytest.mark.parametrize("extra", [
+    ["--harness", "opencode", "--model", "claude-opus-5-5", "--ollama-url", OLLAMA],
+    ["--harness", "opencode", "--model", "qwen3.5:4b"],
+    ["--harness", "opencode", "--ollama-url", OLLAMA],
+    ["--model", "qwen3.5:4b"],
+    ["--ollama-url", OLLAMA],
+])
+def test_harness_and_model_must_match(run, extra):
+    with pytest.raises(SystemExit) as e:
+        run.play(extra=extra)
+    assert e.value.code == 2 and run.calls_made() == []
+
+
+def test_opencode_events():
+    from autofix import opencode as oc
+    step = '{"type": "step_finish", "sessionID": "s", "part": {"cost": 0.25}}\n'
+    text = '{"type": "text", "sessionID": "s", "part": {"text": "bumped it"}}\n'
+    events = oc.parse_events("log line\n" + step * 2 + text)
+    assert (events.session_id, events.steps, events.cost_usd, events.text) == ("s", 2, 0.5, "bumped it")
+    error = '{"type": "error", "sessionID": "s", "error": {"name": "ContextOverflowError"}}\n'
+    assert oc.parse_events(step + error).errors == ["ContextOverflowError"]

@@ -1,8 +1,8 @@
 name: cve-autofix setup
 description: >
   Installs the pinned tools a cve-autofix job needs on ubuntu-latest: Java 21,
-  Python 3.12, Trivy (checksum-verified) and Claude Code (exact npm version),
-  and restores (or saves) the Gradle cache keyed on the service's lockfile.
+  Python 3.12, Trivy (checksum-verified), and Claude Code or OpenCode (exact
+  npm version), and restores (or saves) the Gradle cache keyed on the service's lockfile.
 
 inputs:
   java:
@@ -13,6 +13,9 @@ inputs:
     default: "true"
   claude:
     description: Install Claude Code (only the fix job needs it)
+    default: "false"
+  opencode:
+    description: Install OpenCode (only the fix job needs it)
     default: "false"
   gradle-cache:
     description: >
@@ -88,6 +91,18 @@ runs:
         installed="$(claude --version | awk '{print $1}')"
         if [ "$installed" != "$CLAUDE_CODE_VERSION" ]; then
           echo "::error::installed Claude Code $installed, expected $CLAUDE_CODE_VERSION"; exit 1
+        fi
+
+    - name: Install OpenCode (exact version)
+      if: inputs.opencode == 'true'
+      shell: bash
+      env:
+        OPENCODE_VERSION: "1.19.6"
+      run: |
+        npm install --global --no-fund --no-audit "opencode-ai@${OPENCODE_VERSION}"
+        installed="$(opencode --version)"
+        if [ "$installed" != "$OPENCODE_VERSION" ]; then
+          echo "::error::installed OpenCode $installed, expected $OPENCODE_VERSION"; exit 1
         fi
 
     # Only run-scan saves the Gradle cache. The fix job runs the agent, so its

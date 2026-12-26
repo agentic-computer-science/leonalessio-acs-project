@@ -2,6 +2,8 @@
 
     python -m autofix.cli.orchestrator --repo service/ --scan-dir scan/ --out fix/ \
         [--model claude-opus-5-5] [--max-attempts 3] [--budget-usd 20]
+    python -m autofix.cli.orchestrator ... --harness opencode --model qwen3.5:4b \
+        --ollama-url http://localhost:11434
 
 For each fixable finding, highest severity first: re-scan (an earlier fix may
 have removed it), run the agent, run `verify.py --finding`, and commit on a
@@ -10,9 +12,10 @@ last attempt the finding is reverted. Writes <out>/patches/*.patch,
 <out>/result.json, and every attempt's verify.json under <out>/attempts/.
 
 The checkout must be clean and at the scan's base commit, and --out must be
-outside it. The agent authenticates with ANTHROPIC_API_KEY or, if that isn't
-set, a subscription's CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`). Exit codes: 0 the loop ran (see result.json for each finding),
-2 tool error.
+outside it. Claude Code authenticates with ANTHROPIC_API_KEY or, if that
+isn't set, a subscription's CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`);
+OpenCode sends OLLAMA_API_KEY to Ollama if it is set. Exit codes: 0 the loop
+ran (see result.json for each finding), 2 tool error.
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from autofix import agent, gitops, gradle, trivy
+from autofix import opencode as opencode_harness
 from autofix.contracts import (
     FINDINGS_PATH, SEVERITY_ORDER, Check, ContractError, ExitCode, Finding,
     FindingResult, Findings, FixResult, Session, VerifyResult, load, save,
@@ -40,7 +44,10 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--scan-dir", required=True, type=Path,
                    help="run-scan's files: findings.json, baseline.json, trivy-before.json")
     p.add_argument("--out", required=True, type=Path, help="fix directory: patches/, result.json")
-    p.add_argument("--model", default=agent.DEFAULT_MODEL)
+    p.add_argument("--harness", choices=agent.HARNESSES, default="claude-code")
+    p.add_argument("--model", help=f"Claude model for claude-code (default {agent.DEFAULT_MODEL}), "
+                                   "Ollama model for opencode (required)")
+    p.add_argument("--ollama-url", help="Ollama server for opencode, e.g. http://localhost:11434")
     p.add_argument("--max-attempts", type=int, default=3, help="agent attempts per finding")
     p.add_argument("--max-turns", type=int, default=agent.MAX_TURNS, help="turn cap per session")
     p.add_argument("--session-timeout", type=float, default=agent.SESSION_TIMEOUT, help="seconds")
@@ -49,12 +56,25 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--only", metavar="ID", action="append",
                    help="work on these finding ids only (repeatable); the others are left out")
     p.add_argument("--claude", default="claude", help="claude executable")
+    p.add_argument("--opencode", default="opencode", help="opencode executable")
     p.add_argument("--trivy", default="trivy", help="trivy executable")
     p.add_argument("--trivy-cache-dir", type=Path, help="Trivy cache with run-scan's DB")
     p.add_argument("--build-timeout", type=float, default=gradle.BUILD_TIMEOUT, help="seconds")
     args = p.parse_args(argv)
     if args.max_attempts < 1:
         p.error("--max-attempts must be at least 1")
+    claude_model = (args.model or "").startswith("claude-")
+    if args.harness == "claude-code":
+        args.model = args.model or agent.DEFAULT_MODEL
+        if not args.model.startswith("claude-"):
+            p.error(f"claude-code runs Claude models only, not {args.model}")
+        if args.ollama_url:
+            p.error("--ollama-url is for --harness opencode")
+    else:
+        if not args.model or claude_model:
+            p.error("--harness opencode needs an Ollama model (--model), not a Claude model")
+        if not args.ollama_url:
+            p.error("--harness opencode needs --ollama-url")
     return args
 
 
@@ -102,7 +122,7 @@ class Loop:
     args: argparse.Namespace
     findings: Findings
     base: str
-    auth: agent.Auth
+    auth: str  # agent.Auth for claude-code, "api-key" or "none" for opencode
     spent_usd: float = 0.0
     results: list[FindingResult] = field(default_factory=list)
 
@@ -143,7 +163,8 @@ class Loop:
                 session = agent.run_session(
                     prompt, repo=self.args.repo, model=self.args.model, max_turns=self.args.max_turns,
                     timeout=self.args.session_timeout, budget_usd=remaining, resume=session_id,
-                    claude=self.args.claude, auth=self.auth,
+                    claude=self.args.claude, auth=self.auth,  # type: ignore[arg-type]
+                    harness=self.args.harness, opencode=self.args.opencode, ollama_url=self.args.ollama_url,
                 )
             except ToolError as e:
                 if self.retry(result, snapshot, f"agent: {e}", retried):
@@ -259,12 +280,13 @@ def main(argv: list[str] | None = None) -> int:
             raise ToolError(f"{args.repo} has uncommitted changes")
         if args.only and (unknown := set(args.only) - {f.id for f in findings.findings}):
             raise ToolError(f"--only: not in findings.json: {', '.join(sorted(unknown))}")
-        auth = agent.auth_mode()
+        auth = agent.auth_mode() if args.harness == "claude-code" else opencode_harness.auth_mode()
     except (ToolError, ContractError) as e:
         log(f"orchestrator: tool error: {e}")
         return ExitCode.TOOL_ERROR
 
-    log(f"orchestrator: model {args.model}, auth {auth}"
+    log(f"orchestrator: {args.harness}, model {args.model}, auth {auth}"
+        + (f", Ollama at {args.ollama_url}" if args.ollama_url else "")
         + (" (costs are Claude Code's estimates; usage limits apply)" if auth == "subscription" else ""))
     loop = Loop(args=args, findings=findings, base=base, auth=auth)
     code = ExitCode.PASSED
@@ -279,7 +301,8 @@ def main(argv: list[str] | None = None) -> int:
         except ToolError as e:
             log(f"orchestrator: format-patch failed: {e}")
             patches, code = [], ExitCode.TOOL_ERROR
-        save(FixResult(model=args.model, auth=auth, findings=loop.results), args.out / "result.json")
+        save(FixResult(harness=args.harness, model=args.model, auth=auth,  # type: ignore[arg-type]
+                       findings=loop.results), args.out / "result.json")
 
     counts: dict[str, int] = {}
     for r in loop.results:

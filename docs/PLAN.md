@@ -10,7 +10,7 @@ A run is done when a scheduled GitHub workflow on a mock service ends with one P
 
 The pipeline works end to end with Claude Opus 5.5 on at least two mock services by Dec 13, 2026 (phases 0–6). The evaluation, ERK report and 10-minute demo are done by Jan 11, 2027 (sprint 2).
 
-Out of scope: shared libraries between services, fixing base images (they are reported, not fixed), and GitLab.
+Out of scope: shared libraries between services, container images (only dependencies are scanned and fixed), and GitLab.
 
 ## Decisions and assumptions
 
@@ -23,7 +23,6 @@ These choices are fixed for the implementation; if one changes, change it here f
 | Spring Boot versions | Spring Boot plugin plus `io.spring.dependency-management` (the Initializr default) | Managed versions can be overridden with `extra["tomcat.version"]` |
 | Locking | Dependency locking on, `gradle.lockfile` committed | Trivy reads `*gradle.lockfile`, never `build.gradle.kts` |
 | Scan in the loop | `trivy fs` on the lockfiles | Fast, exact, points at the files the agent edits |
-| Final check | Build the image once and run `trivy image`; OS-package CVEs go to the report as needs human review | Confirms what actually ships |
 | Unit of work | One finding = one package with all its CVEs | One version bump per session |
 | Control | Python code runs the loop; the agent only edits files | Results come from checks, not from the model |
 | Agent | Claude Code headless (`claude -p`), Opus 5.5 first; the model is a parameter | Smaller models in sprint 2 |
@@ -49,11 +48,11 @@ run-scan ──► fix ──► verify ──► open-pr
 job       secrets              reads                         writes
 run-scan  none                 service checkout              scan/ (findings, baseline, trivy-before), Trivy DB cache
 fix       Claude credential    scan/                         fix/patches/, fix/result.json
-verify    none                 scan/, fix/patches/           verify/verify.json, image/image-scan.json
+verify    none                 scan/, fix/patches/           verify/verify.json
 open-pr   AUTOFIX_PAT          all of the above              pr/report.md, branch, PR
 ```
 
-run-scan's files (findings, baseline, the Trivy DB) go to every later job, and fix's patches go to verify and open-pr. Verify checks the patched code with `verify.py --all`, then builds the image and scans it; open-pr runs only when a patch exists and never builds anything.
+run-scan's files (findings, baseline, the Trivy DB) go to every later job, and fix's patches go to verify and open-pr. Verify checks the patched code with `verify.py --all`; open-pr runs only when a patch exists and never builds anything.
 
 ## Repository layout
 
@@ -67,7 +66,6 @@ cve-autofix/                         scripts, setup action, the pipeline workflo
     cli/scan.py                      run-scan job
     cli/orchestrator.py              fix job
     cli/verify.py                    fix job (loop) and verify job
-    cli/image_scan.py                verify job, after verify.py --all
     cli/report.py                    open-pr job: writes the PR body
     trivy.py                         run Trivy, parse JSON, group findings, compare scans
     gradle.py                        build, test results, lockfile
@@ -108,7 +106,6 @@ Jobs talk to each other only through these files, passed as artifacts. Define th
 | `fix/patches/*.patch` | fix | verify, open-pr |
 | `fix/result.json` | fix | report (attempts and cost only) |
 | `verify/verify.json` | verify.py | orchestrator (in the loop), report |
-| `image/image-scan.json` | verify (image step) | report |
 | `pr/report.md` | report | open-pr |
 
 `findings.json` holds one entry per package:
@@ -163,7 +160,6 @@ The other files need only these fields:
 
 - `baseline.json`: `base_commit`, `build_ok`, `tests` (total, failed, skipped), `gradle_version`, `java_version`.
 - `result.json`: `model`, `auth` (`api-key` or `subscription`, which says whether costs are billed or estimated), and per finding `id`, `status` (`fixed`, `fixed-by-earlier`, `reverted`, `no-fix`, `skipped` when the run budget was spent first, `error` after a repeated tool error), `attempts`, `sessions`, `last_failed_check`, `fixed_version` and `commit` (fixed only), and a one-line `reason` for reverted, skipped and error. Each entry in `sessions` is one `claude -p` run: session id, attempt, turns, cost in USD, seconds, `stop_reason` (claude's result subtype, such as `success` or `error_max_turns`) and `verified` (verify.py's verdict on that attempt), so false successes can be counted.
-- `image-scan.json`: image digest, base image, `os_findings` (fixable only), `library_findings`, `mismatches` (library CVEs in the image that the lockfile scan didn't show).
 
 Every script uses the same exit codes: 0 = passed, 1 = a check failed, 2 = tool error (timeout, missing tool, bad input). The orchestrator doesn't count exit code 2 as an attempt; it retries once, then records the finding as an error.
 
@@ -244,20 +240,13 @@ The fix prompt contains:
 
 The repair prompt adds the failed check, failing tests, log tail and any new vulnerabilities from `verify.json`.
 
-### image\_scan.py (verify job)
-
-1. Runs in the verify job after `verify.py --all`, on the same patched checkout: `docker build -t <service>:candidate .`. Docker is already on the runner.
-2. `trivy image --skip-db-update --skip-java-db-update --ignore-unfixed --format json <service>:candidate`.
-3. Split the results. OS packages go to `os_findings` (needs human review: base image). Java libraries are compared with `verify.json`; any CVE the lockfile scan missed goes to `mismatches`.
-4. It never fails the job; it only reports.
-
 ### report.py (open-pr job)
 
-Builds `report.md` from `findings.json`, `verify.json`, `image-scan.json` and `result.json`. Statuses come from `verify.json`, never from `result.json`.
+Builds `report.md` from `findings.json`, `verify.json` and `result.json`. Statuses come from `verify.json`, never from `result.json`.
 
 - **Fixed**: package, from → to, CVEs, commit
-- **Needs human review**: the reason (out of attempts with the last failed check, no fix available, base image)
-- **Checks**: tests before and after, `build-script-changed` flags, mismatches
+- **Needs human review**: the reason (out of attempts with the last failed check, no fix available)
+- **Checks**: tests before and after, `build-script-changed` flags
 - **Run**: model, attempts, cost, duration
 
 ## GitHub workflows
@@ -268,7 +257,7 @@ The pipeline runs centrally in `cve-autofix`. `autofix.yml` starts on a schedule
 | --- | --- | --- | --- |
 | run-scan | – | none | baseline, lockfile scan, `findings_count` output |
 | fix | run-scan, only if `findings_count` isn't 0 | `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` | per-finding loop, patches |
-| verify | run-scan, fix | none | `verify.py --all`, then `docker build` and `trivy image` |
+| verify | run-scan, fix | none | `verify.py --all` |
 | open-pr | fix, verify; only if a patch exists | `AUTOFIX_PAT` | report, push the branch, `gh pr create` |
 
 Every job runs on `ubuntu-latest` and starts with the setup action, so each gets a fresh virtual machine with the same pinned tools.
@@ -290,7 +279,7 @@ One-time setup:
 3. Store `ANTHROPIC_API_KEY` (or a subscription's `CLAUDE_CODE_OAUTH_TOKEN`) as a secret in cve-autofix. `autofix.yml` passes the secrets to `autofix-service.yml` explicitly (no `secrets: inherit`), and there each is referenced in one job only.
 4. Protect `main` in each service: a PR is required and `ci.yml` must pass. The bot never merges.
 
-The setup action (`.github/actions/setup/action.yml`) installs Java 21 with `actions/setup-java`, Python 3.12 with `actions/setup-python`, the pinned Trivy release (0.76.2) after checking its SHA-256, and Claude Code at an exact npm version (2.1.332, fix job only). Docker and the GitHub CLI are already on `ubuntu-latest`. It also handles the Gradle cache: run-scan restores and saves it, every later job only restores it, so the agent's `~/.gradle` never becomes another run's cache. Trivy runs with `--skip-version-check --disable-telemetry`, so it contacts only the DB registries. It also raises Gradle's download retries in `~/.gradle/gradle.properties` (7 tries, 2 s doubling): hosted runners share IP addresses, and Maven Central answers 429 Too Many Requests when they download too much. Gradle retries a 429, but by default only 3 times within about 3 seconds. Without this, a rate-limited download could fail an agent attempt that was correct.
+The setup action (`.github/actions/setup/action.yml`) installs Java 21 with `actions/setup-java`, Python 3.12 with `actions/setup-python`, the pinned Trivy release (0.76.2) after checking its SHA-256, and Claude Code at an exact npm version (2.1.332, fix job only). The GitHub CLI is already on `ubuntu-latest`. It also handles the Gradle cache: run-scan restores and saves it, every later job only restores it, so the agent's `~/.gradle` never becomes another run's cache. Trivy runs with `--skip-version-check --disable-telemetry`, so it contacts only the DB registries. It also raises Gradle's download retries in `~/.gradle/gradle.properties` (7 tries, 2 s doubling): hosted runners share IP addresses, and Maven Central answers 429 Too Many Requests when they download too much. Gradle retries a 429, but by default only 3 times within about 3 seconds. Without this, a rate-limited download could fail an agent attempt that was correct.
 
 How the workflows work in practice:
 
@@ -320,7 +309,7 @@ Every service needs:
 
 - Tests that exercise each planted library, at least one per dependency. Without them a breaking bump passes.
 - A `resolveAndLockAll` task, as in Gradle's dependency-locking docs, so one command rewrites every lockfile.
-- A multi-stage `Dockerfile`: build on `eclipse-temurin:21-jdk`, run on `eclipse-temurin:21-jre` pinned to an older digest, so the image scan has base-image CVEs to report.
+- A multi-stage `Dockerfile`: build on `eclipse-temurin:21-jdk`, run on `eclipse-temurin:21-jre` pinned to an older digest. The pipeline never builds or scans it.
 - Each planted version checked with Trivy before relying on it, since the DB decides the fixed versions. The phase 1 scans are in `tests/fixtures/<service>-trivy.json`.
 
 Findings from phase 1 that shape the plants:
@@ -375,10 +364,10 @@ Status: the loop was checked on a communication-service clone with real Gradle, 
 
 The `scan-verify` smoke test now gets its tools from the setup action, and runs on PRs that change it.
 
-### Phase 6 · Image scan and report (11–12 Dec)
+### Phase 6 · Report (11–12 Dec)
 
-- The image step in the verify job (`image_scan.py`), `report.py`, and payment-service as the second service (added to `SCHEDULED_SERVICES`).
-- Done when: both services get a PR whose report has Fixed, Needs human review (including base-image CVEs) and Checks sections. This is the 13 December milestone.
+- `report.py`, and payment-service as the second service (added to `SCHEDULED_SERVICES`).
+- Done when: both services get a PR whose report has Fixed, Needs human review and Checks sections. This is the 13 December milestone.
 
 ### Phase 7 · Remaining services, Angular as a stretch goal (14–20 Dec)
 
@@ -437,7 +426,7 @@ Full plan: docs/PLAN.md. Work on one phase at a time.
 
 The evaluation runs the same services with each model and compares measured outcomes; it never opens PRs.
 
-- **No-push mode:** an input to `autofix.yml` (or the scripts run locally) that stops after the verify job, image scan included, and uploads every JSON file.
+- **No-push mode:** an input to `autofix.yml` (or the scripts run locally) that stops after the verify job and uploads every JSON file.
 - **Frozen inputs:** each service at a tagged commit, and one Trivy DB snapshot saved once and reused with `--skip-db-update`, so every run sees the same findings.
 - **Matrix:** `claude-opus-5-5`, `claude-sonnet-5-5` and `claude-haiku-5-5` × 3 services × 3 repetitions, since runs aren't deterministic.
 - **Metrics per run**, from `verify.json` and `result.json`: fix rate (verified fixed ÷ fixable findings), build pass rate, needs-human-review share, false successes (sessions that ended "done" but failed verify), attempts per fix, cost and time per finding.
@@ -455,8 +444,7 @@ The riskiest item is the level-3 and level-4 plants: they only work if the chose
 | A managed-version property doesn't change `gradle.lockfile` | Checked in phase 1: `extra["tomcat.version"] = "11.0.25"` plus `resolveAndLockAll` moves all three Tomcat artifacts, and the build passes |
 | The agent edits `build.gradle.kts` to hide failures | Forbidden paths, the test-count and test-failure checks, and the `build-script-changed` flag in the report |
 | Runaway agent cost | Turn cap, per-session timeout, run budget |
-| Trivy can't identify some jars in the image | Listed as mismatches in the report, not counted as findings |
-| Gradle plus Docker too slow on hosted runners | Gradle cache first, then stagger the services' schedules |
+| Gradle too slow on hosted runners | Gradle cache first, then stagger the services' schedules |
 | The personal access token leaks or expires mid-project | Limited to the mock repos, short expiry, used only in open-pr; switch to a GitHub App if it becomes a problem |
 
 Open questions:

@@ -15,16 +15,15 @@ from pathlib import Path
 from string import Template
 from typing import Literal
 
-from autofix.proc import ToolError, log, run
+from autofix.proc import ToolError, log, run, tail
 
 DEFAULT_MODEL = "claude-opus-5-5"
 MAX_TURNS = 40
-SESSION_TIMEOUT = 15 * 60
+SESSION_TIMEOUT = 15 * 60  # seconds
 PROMPTS = Path(__file__).parent / "prompts"
 
 # Built-in tools the session has at all, and the ones it may use without a
-# prompt. With --permission-mode dontAsk everything else is denied, so a
-# shell command other than ./gradlew (git, curl, rm, a pipe) never runs.
+# prompt. With --permission-mode dontAsk everything else is denied
 TOOLS = "Read,Glob,Grep,Edit,Write,Bash"
 ALLOWED_TOOLS = ["Read", "Glob", "Grep", "Edit", "Write", "Bash(./gradlew:*)"]
 
@@ -35,29 +34,31 @@ ENV_PASSTHROUGH = (
     "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NO_PROXY", "no_proxy",
     "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "JAVA_TOOL_OPTIONS",
 )
-
-# How the session authenticates. An API key wins when both are set: its
-# reported cost is what is billed. With a subscription token (from
-# `claude setup-token`) the reported cost is only an estimate, and the
-# subscription's usage limits apply.
-Auth = Literal["api-key", "subscription"]
-CREDENTIALS: dict[str, str] = {
-    "api-key": "ANTHROPIC_API_KEY",
-    "subscription": "CLAUDE_CODE_OAUTH_TOKEN",
-}
 ENV_FIXED = {
     "DISABLE_AUTOUPDATER": "1",
     "DISABLE_TELEMETRY": "1",
     "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
 }
 
-# claude's result subtypes that mean the session ran; anything else with no
-# turns is a tool error (bad key, no network, bad flags).
+# How the session authenticates. An API key wins when both are set: its
+# reported cost is what is billed. With a subscription token (from
+# `claude setup-token`) the reported cost is only an estimate, and the
+# subscription's usage limits apply.
+Auth = Literal["api-key", "subscription"]
+CREDENTIALS: dict[Auth, str] = {  # in order of preference
+    "api-key": "ANTHROPIC_API_KEY",
+    "subscription": "CLAUDE_CODE_OAUTH_TOKEN",
+}
+
+# claude's result subtypes that mean the session ran. Any other subtype, or an
+# error before the first turn (bad key, no network), is a tool error.
 RAN = {"success", "error_max_turns", "error_max_budget_usd", "error_during_execution"}
 
 
 @dataclass
 class AgentRun:
+    """What one finished session did and cost."""
+
     session_id: str
     turns: int
     cost_usd: float
@@ -66,31 +67,24 @@ class AgentRun:
     message: str  # the agent's last message, for the log
 
 
-def auth_mode(environ: dict[str, str] | None = None) -> Auth:
+def auth_mode() -> Auth:
     """Which credential is set: ANTHROPIC_API_KEY first, then CLAUDE_CODE_OAUTH_TOKEN."""
-    source = os.environ if environ is None else environ
-    for mode, variable in CREDENTIALS.items():
-        if source.get(variable):
-            return mode  # type: ignore[return-value]
+    for auth, variable in CREDENTIALS.items():
+        if os.environ.get(variable):
+            return auth
     raise ToolError("set ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`)")
 
 
-def session_env(auth: Auth, environ: dict[str, str] | None = None) -> dict[str, str]:
-    """The allow-listed variables plus the one credential `auth` names."""
-    source = os.environ if environ is None else environ
-    env = {k: source[k] for k in ENV_PASSTHROUGH if k in source}
-    variable = CREDENTIALS[auth]
-    if not source.get(variable):
-        raise ToolError(f"{variable} is not set")
-    env[variable] = source[variable]
-    env.update(ENV_FIXED)
-    return env
+def session_env(auth: Auth) -> dict[str, str]:
+    """The session's whole environment: allow-listed variables, one credential, fixed settings."""
+    names = (*ENV_PASSTHROUGH, CREDENTIALS[auth])
+    return {name: os.environ[name] for name in names if name in os.environ} | ENV_FIXED
 
 
 def command(
-    *, claude: str, model: str, max_turns: int, budget_usd: float | None, resume: str | None,
-    auth: Auth = "api-key",
+    *, claude: str, auth: Auth, model: str, max_turns: int, budget_usd: float, resume: str | None,
 ) -> list[str]:
+    """The `claude -p` command line; `resume` is the session id to continue, if any."""
     # Both modes start without hooks, plugins, CLAUDE.md files or user settings.
     # --bare reads only ANTHROPIC_API_KEY, so a subscription token needs
     # --safe-mode, which turns off the same customizations but keeps normal auth.
@@ -105,68 +99,69 @@ def command(
         "--permission-mode", "dontAsk",
         f"--tools={TOOLS}",
         "--allowedTools", *ALLOWED_TOOLS,
+        "--max-budget-usd", f"{budget_usd:.2f}",
     ]
-    if budget_usd is not None:
-        args += ["--max-budget-usd", f"{budget_usd:.2f}"]
     if resume is not None:
         args += ["--resume", resume]
     return args
-
-
-def parse_result(stdout: str) -> dict:
-    """The final JSON object `claude -p --output-format json` prints."""
-    for line in reversed(stdout.strip().splitlines()):
-        line = line.strip()
-        if line.startswith("{"):
-            try:
-                data = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(data, dict) and data.get("type") == "result":
-                return data
-    raise ToolError("claude printed no JSON result")
 
 
 def run_session(
     prompt: str,
     *,
     repo: str | Path,
-    model: str = DEFAULT_MODEL,
-    max_turns: int = MAX_TURNS,
-    timeout: float = SESSION_TIMEOUT,
-    budget_usd: float | None = None,
-    resume: str | None = None,
-    claude: str = "claude",
-    auth: Auth = "api-key",
+    claude: str,
+    auth: Auth,
+    model: str,
+    max_turns: int,
+    timeout: float,
+    budget_usd: float,
+    resume: str | None,
 ) -> AgentRun:
     """Run one session (or resume one) with the prompt on stdin."""
-    args = command(claude=claude, model=model, max_turns=max_turns, budget_usd=budget_usd, resume=resume,
-                   auth=auth)
-    env = session_env(auth)
+    args = command(claude=claude, auth=auth, model=model, max_turns=max_turns, budget_usd=budget_usd,
+                   resume=resume)
     started = time.monotonic()
-    completed = run(args, cwd=repo, timeout=timeout, input=prompt, env=env, merge_stderr=False)
+    completed = run(args, cwd=repo, timeout=timeout, input=prompt, env=session_env(auth), merge_stderr=False)
     seconds = round(time.monotonic() - started, 1)
     try:
-        data = parse_result(completed.output)
+        result = parse_result(completed.output)
     except ToolError:
-        detail = (completed.stderr or completed.output).strip().splitlines()[-1:] or ["no output"]
-        raise ToolError(f"claude exited with {completed.returncode}: {detail[0][:300]}") from None
+        last_line = tail((completed.stderr or completed.output).strip(), 1) or "no output"
+        raise ToolError(f"claude exited with {completed.returncode}: {last_line[:300]}") from None
+    return _to_agent_run(result, seconds)
 
-    stop_reason = str(data.get("subtype", "unknown"))
-    turns = int(data.get("num_turns") or 0)
-    if stop_reason not in RAN or (data.get("is_error") and turns == 0):
-        errors = "; ".join(str(e) for e in data.get("errors") or [])[:300]
-        raise ToolError(f"claude session failed ({stop_reason}): {errors or data.get('result', '')}")
-    session_id = data.get("session_id")
-    if not session_id:
+
+def parse_result(stdout: str) -> dict:
+    """The final JSON object `claude -p --output-format json` prints."""
+    for line in reversed(stdout.splitlines()):
+        if not line.strip().startswith("{"):
+            continue
+        try:
+            data = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if data.get("type") == "result":
+            return data
+    raise ToolError("claude printed no JSON result")
+
+
+def _to_agent_run(result: dict, seconds: float) -> AgentRun:
+    """Read claude's result; a session that never really ran raises ToolError."""
+    stop_reason = str(result.get("subtype", "unknown"))
+    turns = int(result.get("num_turns") or 0)
+    if stop_reason not in RAN or (result.get("is_error") and turns == 0):
+        errors = "; ".join(str(e) for e in result.get("errors") or [])[:300]
+        raise ToolError(f"claude session failed ({stop_reason}): {errors or result.get('result', '')}")
+    if not result.get("session_id"):
         raise ToolError("claude result has no session_id")
     return AgentRun(
-        session_id=str(session_id),
+        session_id=str(result["session_id"]),
         turns=turns,
-        cost_usd=float(data.get("total_cost_usd") or 0.0),
+        cost_usd=float(result.get("total_cost_usd") or 0.0),
         seconds=seconds,
         stop_reason=stop_reason,
-        message=str(data.get("result") or ""),
+        message=str(result.get("result") or ""),
     )
 
 
@@ -179,8 +174,8 @@ def render(name: str, **values: str) -> str:
         raise ToolError(f"prompts/{name}.md: bad or missing placeholder {e}") from e
 
 
-def log_message(run_: AgentRun) -> None:
-    last = run_.message.strip().splitlines()[-5:]
-    log(f"agent: {run_.stop_reason}, {run_.turns} turns, ${run_.cost_usd:.2f}, {run_.seconds:.0f}s")
-    for line in last:
+def log_message(session: AgentRun) -> None:
+    """Log what the session cost and the end of the agent's last message."""
+    log(f"agent: {session.stop_reason}, {session.turns} turns, ${session.cost_usd:.2f}, {session.seconds:.0f}s")
+    for line in session.message.strip().splitlines()[-5:]:
         log(f"agent> {line[:200]}")

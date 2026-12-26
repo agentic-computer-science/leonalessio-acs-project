@@ -62,8 +62,9 @@ def test_two_installed_versions_get_separate_ids():
     assert ids == ["gradle:g:a@1.0", "gradle:g:a@1.1"]
 
 
-def test_unsupported_ecosystems_are_skipped():
-    assert trivy.group_findings([V("CVE-1", "HIGH", ecosystem="jar")]) == []
+@pytest.mark.parametrize("ecosystem", ["jar", "npm"])
+def test_unsupported_ecosystems_are_skipped(ecosystem):
+    assert trivy.group_findings([V("CVE-1", "HIGH", ecosystem=ecosystem)]) == []
 
 
 def test_unknown_severity_is_unknown():

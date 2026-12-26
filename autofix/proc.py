@@ -14,9 +14,11 @@ class ToolError(RuntimeError):
 
 @dataclass
 class Completed:
+    """What a finished command returned."""
+
     returncode: int
-    output: str  # stdout, with stderr interleaved unless merge_stderr=False
-    stderr: str = ""
+    output: str  # stdout, plus stderr when merge_stderr=True
+    stderr: str  # empty when merge_stderr=True
 
 
 def run(
@@ -25,38 +27,40 @@ def run(
     cwd: str | Path,
     timeout: float,
     merge_stderr: bool = True,
-    input: str | None = None,
+    input: str = "",
     env: dict[str, str] | None = None,
 ) -> Completed:
-    """Run a command; a missing tool or a timeout raises ToolError.
+    """Run a command; raises ToolError if it can't start or times out.
 
-    `input` goes to stdin (otherwise stdin is empty). `env` replaces the whole
-    environment when given; it is never logged.
+    A non-zero exit code is not an error here: the caller decides what it means.
+    `input` is sent to the command's stdin. `env` replaces the whole environment
+    when given; it is never logged.
     """
     log(f"$ {' '.join(args)}  (in {cwd})")
     try:
-        p = subprocess.run(
+        result = subprocess.run(
             args,
             cwd=cwd,
             timeout=timeout,
             input=input,
-            stdin=None if input is not None else subprocess.DEVNULL,
             env=env,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT if merge_stderr else subprocess.PIPE,
             text=True,
             errors="replace",
         )
-    except FileNotFoundError as e:
-        raise ToolError(f"{args[0]}: not found") from e
+    except OSError as e:  # missing, not executable, or `cwd` doesn't exist
+        raise ToolError(f"{args[0]}: {e}") from e
     except subprocess.TimeoutExpired as e:
         raise ToolError(f"{args[0]}: timed out after {timeout:.0f}s") from e
-    return Completed(p.returncode, p.stdout or "", p.stderr or "")
+    return Completed(result.returncode, result.stdout, result.stderr or "")
 
 
 def tail(text: str, lines: int) -> str:
+    """The last `lines` lines of `text`."""
     return "\n".join(text.splitlines()[-lines:])
 
 
 def log(message: str) -> None:
+    """Print to stderr; results go to files."""
     print(message, file=sys.stderr, flush=True)

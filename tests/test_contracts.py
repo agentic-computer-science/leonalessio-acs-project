@@ -16,7 +16,6 @@ EXAMPLES = [
     ("baseline.json", c.Baseline),
     ("verify.json", c.VerifyResult),
     ("result.json", c.FixResult),
-    ("image-scan.json", c.ImageScan),
 ]
 
 

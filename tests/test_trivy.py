@@ -107,5 +107,5 @@ def test_scan_fs_failure_is_a_tool_error(tmp_path):
 
 
 def test_missing_trivy_is_a_tool_error(tmp_path):
-    with pytest.raises(ToolError, match="not found"):
+    with pytest.raises(ToolError, match="No such file"):
         trivy.scan_fs(tmp_path, tmp_path / "after.json", trivy=str(tmp_path / "nope"))

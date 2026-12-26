@@ -156,14 +156,16 @@ class VerifyResult:
 
 @dataclass
 class Session:
-    """One `claude -p` run: attempt 1 starts a session, later attempts resume it."""
+    """One agent run: attempt 1 starts a session, later attempts resume it."""
 
     session_id: str
     attempt: int
     turns: int
     cost_usd: float
     seconds: float
-    stop_reason: str  # claude's result subtype, e.g. "success", "error_max_turns"
+    # claude-code: claude's result subtype, e.g. "success", "error_max_turns";
+    # opencode: "success", "max_steps" or "error"
+    stop_reason: str
     verified: bool | None  # verify.py's verdict on this attempt; None if it didn't run
 
 
@@ -182,10 +184,12 @@ class FindingResult:
 
 @dataclass
 class FixResult:
+    harness: Literal["claude-code", "opencode"]
     model: str
-    # api-key: cost_usd is what was billed; subscription: cost_usd is
-    # Claude Code's estimate, and the subscription's usage limits applied
-    auth: Literal["api-key", "subscription"]
+    # api-key: an API key or token was used (for Claude Code, cost_usd is what
+    # was billed); subscription: cost_usd is Claude Code's estimate, and the
+    # subscription's usage limits applied; none: a local Ollama without a token
+    auth: Literal["api-key", "subscription", "none"]
     findings: list[FindingResult]
 
 

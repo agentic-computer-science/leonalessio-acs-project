@@ -6,8 +6,8 @@
 # The service is a repo in the same organization. The scripts and the setup
 # action come from this repo, at the commit the run started from. The jobs
 # pass files as artifacts (scan-, fix-, verify-<service>) and the Trivy DB
-# through actions/cache under this run's id. Only fix gets a Claude
-# credential, and only open-pr gets AUTOFIX_PAT.
+# through actions/cache under this run's id. Only fix gets a model
+# credential (the chosen harness's only), and only open-pr gets AUTOFIX_PAT.
 name: autofix-service
 
 on:
@@ -21,9 +21,17 @@ on:
         description: Service branch to scan, and the branch the pull request targets
         type: string
         default: main
+      harness:
+        description: claude-code or opencode
+        type: string
+        default: claude-code
       model:
         type: string
         default: claude-opus-5-5
+      ollama-url:
+        description: Ollama server for opencode
+        type: string
+        default: ""
       max-attempts:
         description: Agent attempts per finding
         type: number
@@ -38,6 +46,9 @@ on:
         required: false
       CLAUDE_CODE_OAUTH_TOKEN:
         description: A Claude subscription token from `claude setup-token`; used when no API key is set
+        required: false
+      OLLAMA_API_KEY:
+        description: Key for the Ollama server, sent as the X-API-Key header (opencode)
         required: false
       AUTOFIX_PAT:
         description: Fine-grained token for the service repos (Contents and Pull requests read/write)
@@ -122,7 +133,8 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: ./cve-autofix/.github/actions/setup
         with:
-          claude: "true"
+          claude: ${{ inputs.harness == 'claude-code' }}
+          opencode: ${{ inputs.harness == 'opencode' }}
       - name: Restore run-scan's Trivy DB
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -132,16 +144,20 @@ jobs:
       - name: orchestrator.py
         working-directory: cve-autofix
         env:
-          # The only step that sees a Claude credential. agent.py passes just
-          # the one in use on to the session.
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # The only step that sees a model credential, and only the chosen
+          # harness's. agent.py passes just the one in use on to the session.
+          ANTHROPIC_API_KEY: ${{ inputs.harness == 'claude-code' && secrets.ANTHROPIC_API_KEY || '' }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ inputs.harness == 'claude-code' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
+          OLLAMA_API_KEY: ${{ inputs.harness == 'opencode' && secrets.OLLAMA_API_KEY || '' }}
+          HARNESS: ${{ inputs.harness }}
           MODEL: ${{ inputs.model }}
+          OLLAMA_URL: ${{ inputs.ollama-url }}
           MAX_ATTEMPTS: ${{ inputs.max-attempts }}
           BUDGET_USD: ${{ inputs.budget-usd }}
         run: >
           python -m autofix.cli.orchestrator --repo ../service --scan-dir ../scan --out ../fix
-          --model "$MODEL" --max-attempts "$MAX_ATTEMPTS" --budget-usd "$BUDGET_USD"
+          --harness "$HARNESS" --model "$MODEL" ${OLLAMA_URL:+--ollama-url "$OLLAMA_URL"}
+          --max-attempts "$MAX_ATTEMPTS" --budget-usd "$BUDGET_USD"
           --trivy-cache-dir "$TRIVY_CACHE"
       - name: Count patches
         id: patches
@@ -289,7 +305,8 @@ jobs:
           sessions = [s for r in result["findings"] for s in r["sessions"]]
           cost = sum(s["cost_usd"] for s in sessions)
           note = " (estimated: subscription)" if result.get("auth") == "subscription" else ""
-          print(f"\n## Run\n\nModel `{result['model']}`, {len(sessions)} agent session(s), ${cost:.2f}{note}.")
+          print(f"\n## Run\n\n{result['harness']}, model `{result['model']}`, "
+                f"{len(sessions)} agent session(s), ${cost:.2f}{note}.")
           PY
           cat pr/report.md
       - name: Push the branch and open the PR

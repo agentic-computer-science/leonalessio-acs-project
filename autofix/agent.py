@@ -1,8 +1,10 @@
-"""The agent session: run `claude -p` in a service checkout and collect its usage.
+"""The agent session: run the harness in a service checkout and collect its usage.
 
-The agent only edits files. It may read, search and edit, and run `./gradlew`;
-it has no git, no network tools and no other shell commands. Whether its edit
-counts is decided afterwards by verify.py, never here.
+Two harnesses: Claude Code (`claude -p`, Claude models; here) and OpenCode
+(`opencode run`, Ollama models; autofix/opencode.py). Either way the agent only
+edits files. It may read, search and edit, and run `./gradlew`; it has no git,
+no network tools and no other shell commands. Whether its edit counts is
+decided afterwards by verify.py, never here.
 """
 
 from __future__ import annotations
@@ -15,8 +17,11 @@ from pathlib import Path
 from string import Template
 from typing import Literal
 
+from autofix import opencode as opencode_harness
 from autofix.proc import ToolError, log, run
 
+Harness = Literal["claude-code", "opencode"]
+HARNESSES: tuple[Harness, ...] = ("claude-code", "opencode")
 DEFAULT_MODEL = "claude-opus-5-5"
 MAX_TURNS = 40
 SESSION_TIMEOUT = 15 * 60
@@ -138,8 +143,18 @@ def run_session(
     resume: str | None = None,
     claude: str = "claude",
     auth: Auth = "api-key",
+    harness: Harness = "claude-code",
+    opencode: str = "opencode",
+    ollama_url: str | None = None,
 ) -> AgentRun:
     """Run one session (or resume one) with the prompt on stdin."""
+    if harness == "opencode":
+        # No USD cap per session: Ollama reports no cost, so the turn cap bounds it.
+        if not ollama_url:
+            raise ToolError("the opencode harness needs an Ollama URL")
+        return opencode_harness.run_session(prompt, repo=repo, model=model, ollama_url=ollama_url,
+                                            max_turns=max_turns, timeout=timeout, resume=resume,
+                                            opencode=opencode)
     args = command(claude=claude, model=model, max_turns=max_turns, budget_usd=budget_usd, resume=resume,
                    auth=auth)
     env = session_env(auth)
